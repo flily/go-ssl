@@ -37,6 +37,7 @@ const (
 	MD2BlockSize  = 16
 )
 
+// MD2State represents the partial evaluation of checksum.
 type MD2State struct {
 	state    [16]byte
 	checksum [16]byte
@@ -108,6 +109,7 @@ func New() hash.Hash {
 	return NewMD2State()
 }
 
+// Reset resets the MD2 state to its initial state.
 func (s *MD2State) Reset() {
 	s.count = 0
 	md2Memset(s.state[:], 0)
@@ -291,6 +293,7 @@ func (s *MD2State) BlockSize() int {
 	return MD2BlockSize
 }
 
+// Sum returns the MD2 checksum of the input data.
 func Sum(input []byte) []byte {
 	s := NewMD2State()
 	s.Update(input)
