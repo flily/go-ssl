@@ -48,8 +48,8 @@ func TestHashAlgorithmInfoValid(t *testing.T) {
 		t.Errorf("SHA1.BlockSize() = %d, want %d", SHA1.BlockSize(), 64)
 	}
 
-	if SHA1.Size() != 20 {
-		t.Errorf("SHA1.Size() = %d, want %d", SHA1.Size(), 20)
+	if SHA1.Size() != NewFixedRange(20) {
+		t.Errorf("SHA1.Size() = %v, want %v", SHA1.Size(), NewFixedRange(20))
 	}
 }
 
@@ -62,8 +62,8 @@ func TestHashAlgorithmInfoInvalid(t *testing.T) {
 		t.Errorf("HashInvalid.BlockSize() = %d, want %d", HashInvalid.BlockSize(), 0)
 	}
 
-	if HashInvalid.Size() != 0 {
-		t.Errorf("HashInvalid.Size() = %d, want %d", HashInvalid.Size(), 0)
+	if HashInvalid.Size() != NewFixedRange(0) {
+		t.Errorf("HashInvalid.Size() = %v, want %v", HashInvalid.Size(), NewFixedRange(0))
 	}
 }
 
@@ -76,7 +76,7 @@ func TestHashRegister(t *testing.T) {
 	RegisterHashAlgorithm(h, AlgorithmInfo[hash.Hash]{
 		Name:      "TestHash",
 		BlockSize: 64,
-		Size:      32,
+		Size:      NewFixedRange(32),
 		New:       hashWrap(sha1.New),
 	})
 
@@ -92,7 +92,7 @@ func TestHashRegister(t *testing.T) {
 		t.Errorf("h.BlockSize() = %d, want %d", h.BlockSize(), 64)
 	}
 
-	if h.Size() != 32 {
-		t.Errorf("h.Size() = %d, want %d", h.Size(), 32)
+	if h.Size() != NewFixedRange(32) {
+		t.Errorf("h.Size() = %v, want %v", h.Size(), NewFixedRange(32))
 	}
 }

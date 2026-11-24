@@ -24,13 +24,13 @@ var xofInfo = map[XOF]AlgorithmInfo[hash.XOF]{
 	SHAKE128: {
 		Name:      "SHAKE128",
 		BlockSize: 168,
-		Size:      32,
+		Size:      NewUnlimitedRange(),
 		New:       xofWrap(sha3.NewSHAKE128),
 	},
 	SHAKE256: {
 		Name:      "SHAKE256",
 		BlockSize: 136,
-		Size:      64,
+		Size:      NewUnlimitedRange(),
 		New:       xofWrap(sha3.NewSHAKE256),
 	},
 }
@@ -60,12 +60,12 @@ func (x XOF) BlockSize() int {
 	return 0
 }
 
-func (x XOF) Size() int {
+func (x XOF) Size() Range {
 	if info, ok := xofInfo[x]; ok {
 		return info.Size
 	}
 
-	return 0
+	return NewRange(0, 0)
 }
 
 func (x XOF) New() hash.XOF {

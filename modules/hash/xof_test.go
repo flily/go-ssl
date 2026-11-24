@@ -54,8 +54,8 @@ func TestXOFAlgorithmInfoValid(t *testing.T) {
 		t.Errorf("SHAKE128.BlockSize() = %d, want %d", SHAKE128.BlockSize(), 168)
 	}
 
-	if SHAKE128.Size() != 32 {
-		t.Errorf("SHAKE128.Size() = %d, want %d", SHAKE128.Size(), 32)
+	if size := SHAKE128.Size(); size.IsFixed() || !size.IsUnlimited() {
+		t.Errorf("SHAKE128.Size() = %v, want fixed and unlimited", size)
 	}
 }
 
@@ -68,8 +68,8 @@ func TestXOFAlgorithmInfoInvalid(t *testing.T) {
 		t.Errorf("XOFInvalid.BlockSize() = %d, want %d", XOFInvalid.BlockSize(), 0)
 	}
 
-	if XOFInvalid.Size() != 0 {
-		t.Errorf("XOFInvalid.Size() = %d, want %d", XOFInvalid.Size(), 0)
+	if XOFInvalid.Size() != NewFixedRange(0) {
+		t.Errorf("XOFInvalid.Size() = %v, want %v", XOFInvalid.Size(), NewFixedRange(0))
 	}
 }
 
@@ -82,7 +82,7 @@ func TestXOFRegister(t *testing.T) {
 	RegisterXOFAlgorithm(x, AlgorithmInfo[hash.XOF]{
 		Name:      "TestXOF",
 		BlockSize: 64,
-		Size:      32,
+		Size:      NewFixedRange(32),
 		New:       xofWrap(sha3.NewSHAKE128),
 	})
 
@@ -98,7 +98,7 @@ func TestXOFRegister(t *testing.T) {
 		t.Errorf("x.BlockSize() = %d, want %d", x.BlockSize(), 64)
 	}
 
-	if x.Size() != 32 {
-		t.Errorf("x.Size() = %d, want %d", x.Size(), 32)
+	if x.Size() != NewFixedRange(32) {
+		t.Errorf("x.Size() = %v, want %v", x.Size(), NewFixedRange(32))
 	}
 }
