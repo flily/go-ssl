@@ -19,10 +19,7 @@ func TestHashAlgorithmSum(t *testing.T) {
 }
 
 func TestHashAlgorithmSumInvalid(t *testing.T) {
-	data := []byte("lorem ipsum dolor sit amet")
-
 	crashed := false
-
 	defer func() {
 		if r := recover(); r != nil {
 			crashed = true
@@ -33,6 +30,7 @@ func TestHashAlgorithmSumInvalid(t *testing.T) {
 		}
 	}()
 
+	data := []byte("lorem ipsum dolor sit amet")
 	got := HashInvalid.Sum(data)
 	if got != nil {
 		t.Errorf("HashInvalid.Sum() = %v, want %v", got, nil)
