@@ -4,6 +4,6 @@ import (
 	"hash"
 )
 
-type XHash = hash.Hash
+type Hash = hash.Hash
 
-type XXOF = hash.XOF
+type XOF = hash.XOF
