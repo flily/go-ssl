@@ -18,6 +18,12 @@ func xofWrap[T hash.XOF](f func() T) func() hash.XOF {
 	}
 }
 
+func blakeKeyedHashWithSize(f func(key []byte) (hash.Hash, error)) func(size int, key []byte) (hash.Hash, error) {
+	return func(_ int, key []byte) (hash.Hash, error) {
+		return f(key)
+	}
+}
+
 func blakeKeyedHashAsNormal(f func(key []byte) (hash.Hash, error)) func() hash.Hash {
 	return func() hash.Hash {
 		h, _ := f(nil)

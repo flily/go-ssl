@@ -7,6 +7,8 @@ import (
 	"crypto/sha3"
 	"crypto/sha512"
 
+	"golang.org/x/crypto/blake2b"
+	"golang.org/x/crypto/blake2s"
 	"golang.org/x/crypto/md4" //nolint:staticcheck
 
 	"github.com/flily/go-ssl/modules/hash/md2" //nolint:staticcheck
@@ -30,7 +32,8 @@ const (
 	SHA3_512
 	SHAKE128
 	SHAKE256
-	BLAKE2S
+	BLAKE2S_128
+	BLAKE2S_256
 	BLAKE2B
 )
 
@@ -146,5 +149,29 @@ var algorithmInfo = map[Algorithm]Info{
 		BlockSize:  136,
 		OutputSize: NewUnlimitedRange(),
 		NewXOF:     xofWrap(sha3.NewSHAKE256),
+	},
+	BLAKE2S_128: {
+		Name:       "BLAKE2S-128",
+		Usage:      UsageFixedLengthHash | UsageKeyedHash,
+		BlockSize:  64,
+		OutputSize: NewFixedRange(32),
+		New:        blakeKeyedHashAsNormal(blake2s.New128),
+		NewKeyed:   blakeKeyedHashWithSize(blake2s.New128),
+	},
+	BLAKE2S_256: {
+		Name:       "BLAKE2S-256",
+		Usage:      UsageFixedLengthHash | UsageKeyedHash,
+		BlockSize:  64,
+		OutputSize: NewFixedRange(32),
+		New:        blakeKeyedHashAsNormal(blake2s.New256),
+		NewKeyed:   blakeKeyedHashWithSize(blake2s.New256),
+	},
+	BLAKE2B: {
+		Name:        "BLAKE2B",
+		Usage:       UsageFixedLengthHash | UsageVariableLengthHash | UsageKeyedHash,
+		BlockSize:   128,
+		OutputSize:  NewRange(1, 64),
+		NewVariable: blakeVariableWrap(blake2b.New),
+		NewKeyed:    blake2b.New,
 	},
 }

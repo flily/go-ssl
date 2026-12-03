@@ -3,7 +3,8 @@ package hash
 type Usage int
 
 const (
-	UsageFixedLengthHash Usage = iota << 1
+	_                          = iota
+	UsageFixedLengthHash Usage = 1 << (iota - 1)
 	UsageVariableLengthHash
 	UsageXOF
 	UsageKeyedHash

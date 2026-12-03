@@ -32,3 +32,10 @@ func (r Range) IsFixed() bool {
 func (r Range) IsUnlimited() bool {
 	return r.Min < 0 && r.Max < 0
 }
+
+func (r Range) Contains(size int) bool {
+	if r.IsUnlimited() {
+		return true
+	}
+	return r.Min <= size && size <= r.Max
+}

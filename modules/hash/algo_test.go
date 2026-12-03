@@ -7,6 +7,8 @@ import (
 	"bytes"
 	"crypto/sha1"
 	"crypto/sha3"
+
+	"golang.org/x/crypto/blake2s"
 )
 
 func TestAlgorithmInfoInvalid(t *testing.T) {
@@ -77,7 +79,7 @@ func TestAlgorithmSumXOFInvalid(t *testing.T) {
 	t.Fatalf("codes above should panic and not reach here")
 }
 
-func TestAlgorithmSumWithSHA1(t *testing.T) {
+func TestAlgorithmSumOnSHA1(t *testing.T) {
 	data := []byte("lorem ipsum dolor sit amet")
 
 	got := SHA1.Sum(data)
@@ -95,7 +97,7 @@ func TestAlgorithmSumWithSHA1(t *testing.T) {
 	}
 }
 
-func TestAlgorithmXOFSum(t *testing.T) {
+func TestAlgorithmXOFSumOnShake128(t *testing.T) {
 	data := []byte("lorem ipsum dolor sit amet")
 	length := 32
 
@@ -154,4 +156,25 @@ func TestAlgorithmHashUsedAsXOF(t *testing.T) {
 	_ = SHA1.SumXOF(data, 32)
 
 	t.Fatalf("codes above should panic and not reach here")
+}
+
+func TestAlgorithmKeyedSumOnBlake2s256(t *testing.T) {
+	data := []byte("lorem ipsum dolor sit amet")
+	key := []byte("secret key")
+
+	got, err := BLAKE2S_256.KeyedSum(key, data)
+	if err != nil {
+		t.Fatalf("BLAKE2S_256.KeyedSum() error = %v", err)
+	}
+
+	hB2s, err := blake2s.New256(key)
+	if err != nil {
+		t.Fatalf("blake2s.New256() error = %v", err)
+	}
+	_, _ = hB2s.Write(data)
+	exp := hB2s.Sum(nil)
+
+	if !bytes.Equal(got, exp) {
+		t.Errorf("BLAKE2S_256.KeyedSum() = %x, want %x", got, exp)
+	}
 }
