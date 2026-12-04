@@ -8,6 +8,7 @@ import (
 	"crypto/sha1"
 	"crypto/sha3"
 
+	"golang.org/x/crypto/blake2b"
 	"golang.org/x/crypto/blake2s"
 )
 
@@ -158,7 +159,7 @@ func TestAlgorithmHashUsedAsXOF(t *testing.T) {
 	t.Fatalf("codes above should panic and not reach here")
 }
 
-func TestAlgorithmKeyedSumOnBlake2s256(t *testing.T) {
+func TestAlgorithmKeyedSumBlake2s256(t *testing.T) {
 	data := []byte("lorem ipsum dolor sit amet")
 	key := []byte("secret key")
 
@@ -169,12 +170,96 @@ func TestAlgorithmKeyedSumOnBlake2s256(t *testing.T) {
 
 	hB2s, err := blake2s.New256(key)
 	if err != nil {
-		t.Fatalf("blake2s.New256() error = %v", err)
+		t.Fatalf("blake2s.New() error = %v", err)
 	}
 	_, _ = hB2s.Write(data)
 	exp := hB2s.Sum(nil)
 
 	if !bytes.Equal(got, exp) {
-		t.Errorf("BLAKE2S_256.KeyedSum() = %x, want %x", got, exp)
+		t.Errorf("BLAKE2S_256.KeyedSumWithSize() = %x, want %x", got, exp)
+	}
+}
+
+func TestAlgorithmKeyedSumWithSizeOnBlake2s256(t *testing.T) {
+	data := []byte("lorem ipsum dolor sit amet")
+	key := []byte("secret key")
+	size := 32
+
+	got, err := BLAKE2S_256.KeyedSumWithSize(key, size, data)
+	if err != nil {
+		t.Fatalf("BLAKE2S_256.KeyedSumWithSize() error = %v", err)
+	}
+
+	hB2s, err := blake2s.New256(key)
+	if err != nil {
+		t.Fatalf("blake2s.New() error = %v", err)
+	}
+	_, _ = hB2s.Write(data)
+	exp := hB2s.Sum(nil)
+
+	if !bytes.Equal(got, exp) {
+		t.Errorf("BLAKE2S_256.KeyedSumWithSize() = %x, want %x", got, exp)
+	}
+}
+
+func TestAlgorithmKeyedSumWithWrongSizeOnBlake2s256(t *testing.T) {
+	data := []byte("lorem ipsum dolor sit amet")
+	key := []byte("secret key")
+	size := 16
+
+	got, err := BLAKE2S_256.KeyedSumWithSize(key, size, data)
+	if err == nil {
+		t.Fatalf("BLAKE2S_256.KeyedSumWithSize() should return error for unsupported size %d", size)
+	}
+
+	if !strings.Contains(err.Error(), "does not support output size") {
+		t.Fatalf("BLAKE2S_256.KeyedSumWithSize() error = %v, want error containing 'does not support output size'", err)
+	}
+
+	if got != nil {
+		t.Fatalf("BLAKE2S_256.KeyedSumWithSize() should return nil for unsupported size %d", size)
+	}
+}
+
+func TestAlgorithmFixedLengthKeyedSumOnBlake2b(t *testing.T) {
+	data := []byte("lorem ipsum dolor sit amet")
+	key := []byte("secret key")
+	size := 32
+
+	got, err := BLAKE2B.KeyedSumWithSize(key, size, data)
+	if err != nil {
+		t.Fatalf("BLAKE2B.KeyedSum() error = %v", err)
+	}
+
+	h, err := blake2b.New(size, key)
+	if err != nil {
+		t.Fatalf("blake2b.New() error = %v", err)
+	}
+	_, _ = h.Write(data)
+	exp := h.Sum(nil)
+
+	if !bytes.Equal(got, exp) {
+		t.Errorf("BLAKE2B.KeyedSumWithSize() = %x, want %x", got, exp)
+	}
+}
+
+func TestAlgorithmFixedLengthSumOnBlake2b(t *testing.T) {
+	data := []byte("lorem ipsum dolor sit amet")
+	size := 32
+
+	got, err := BLAKE2B.KeyedSumWithSize(nil, size, data)
+	if err != nil {
+		t.Fatalf("BLAKE2B.KeyedSum() error = %v", err)
+	}
+
+	h, err := blake2b.New(size, nil)
+	if err != nil {
+		t.Fatalf("blake2b.New() error = %v", err)
+	}
+	_, _ = h.Write(data)
+	exp := h.Sum(nil)
+
+	if !bytes.Equal(got, exp) {
+		t.Errorf("BLAKE2B.KeyedSumWithSize() = %x, want %x", got, exp)
 	}
 }
