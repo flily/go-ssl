@@ -12,8 +12,8 @@ func hashWrap[T hash.Hash](f func() T) func(size int) (Hash, error) {
 }
 
 // wrap for standard XOF functions
-func xofWrap[T hash.XOF](f func() T) func() hash.XOF {
-	return func() hash.XOF {
+func xofWrap[T hash.XOF](f func() T) func(size int) hash.XOF {
+	return func(_ int) hash.XOF {
 		return f()
 	}
 }

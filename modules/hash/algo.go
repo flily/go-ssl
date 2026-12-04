@@ -10,7 +10,7 @@ type Info struct {
 	BlockSize  int
 	OutputSize Range
 	New        func(size int) (Hash, error)
-	NewXOF     func() XOF
+	NewXOF     func(size int) XOF
 	NewKeyed   func(size int, key []byte) (Hash, error)
 }
 
@@ -97,7 +97,7 @@ func (a Algorithm) NewWithSize(size int) (Hash, error) {
 	return a.newHash(info, size)
 }
 
-func (a Algorithm) NewXOF() XOF {
+func (a Algorithm) NewXOF(size int) XOF {
 	info := a.CheckInfoXOF()
 
 	if !info.Usage.CanXOF() {
@@ -105,7 +105,12 @@ func (a Algorithm) NewXOF() XOF {
 		panic(err)
 	}
 
-	return info.NewXOF()
+	if !info.OutputSize.Contains(size) {
+		err := fmt.Errorf("'%s' does not support output size %d", info.Name, size)
+		panic(err)
+	}
+
+	return info.NewXOF(size)
 }
 
 func (a Algorithm) newKeyed(info *Info, size int, key []byte) (Hash, error) {
@@ -161,7 +166,7 @@ func (a Algorithm) SumWithSize(size int, data []byte) ([]byte, error) {
 }
 
 func (a Algorithm) SumXOF(length int, data []byte) []byte {
-	xof := a.NewXOF()
+	xof := a.NewXOF(length)
 	_, _ = xof.Write(data)
 
 	result := make([]byte, length)
