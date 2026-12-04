@@ -5,24 +5,54 @@ import (
 )
 
 type Info struct {
-	Name        string
-	Usage       Usage
-	BlockSize   int
-	OutputSize  Range
-	New         func() Hash
-	NewXOF      func() XOF
-	NewVariable func(length int) (Hash, error)
-	NewKeyed    func(size int, key []byte) (Hash, error)
+	Name       string
+	Usage      Usage
+	BlockSize  int
+	OutputSize Range
+	New        func(size int) (Hash, error)
+	NewXOF     func() XOF
+	NewKeyed   func(size int, key []byte) (Hash, error)
 }
 
 type Algorithm int
 
-func (a Algorithm) Info() Info {
+func (a Algorithm) Info() *Info {
 	info, ok := algorithmInfo[a]
 	if !ok {
 		err := fmt.Errorf("unsupported algorithm '%d'", a)
 		panic(err)
 	}
+
+	return &info
+}
+
+func (a Algorithm) CheckInfoNew() *Info {
+	info := a.Info()
+	if info.New == nil {
+		err := fmt.Errorf("'%s' does not implement as standard hash", info.Name)
+		panic(err)
+	}
+
+	return info
+}
+
+func (a Algorithm) CheckInfoXOF() *Info {
+	info := a.Info()
+	if info.NewXOF == nil {
+		err := fmt.Errorf("'%s' does not implement as XOF", info.Name)
+		panic(err)
+	}
+
+	return info
+}
+
+func (a Algorithm) CheckInfoKeyed() *Info {
+	info := a.Info()
+	if info.NewKeyed == nil {
+		err := fmt.Errorf("'%s' does not implement as keyed hash", info.Name)
+		panic(err)
+	}
+
 	return info
 }
 
@@ -36,19 +66,41 @@ func (a Algorithm) OutputSize() Range {
 	return info.OutputSize
 }
 
-func (a Algorithm) New() Hash {
-	info := a.Info()
-	if info.New == nil {
-		err := fmt.Errorf("'%s' does not work as fixed-length hash", info.Name)
-		panic(err)
+func (a Algorithm) newHash(info *Info, size int) (Hash, error) {
+	if !info.Usage.CanHash() {
+		err := fmt.Errorf("'%s' does not work as standard hash", info.Name)
+		return nil, err
 	}
 
-	return info.New()
+	if !info.OutputSize.Contains(size) {
+		err := fmt.Errorf("'%s' does not support output size %d", info.Name, size)
+		return nil, err
+	}
+
+	return info.New(size)
+}
+
+func (a Algorithm) New() (Hash, error) {
+	info := a.CheckInfoNew()
+
+	if !info.OutputSize.IsFixed() {
+		err := fmt.Errorf("'%s' does not work as fixed-length hash", info.Name)
+		return nil, err
+	}
+
+	return a.newHash(info, info.OutputSize.Max)
+}
+
+func (a Algorithm) NewWithSize(size int) (Hash, error) {
+	info := a.CheckInfoNew()
+
+	return a.newHash(info, size)
 }
 
 func (a Algorithm) NewXOF() XOF {
-	info := a.Info()
-	if info.NewXOF == nil {
+	info := a.CheckInfoXOF()
+
+	if !info.Usage.CanXOF() {
 		err := fmt.Errorf("'%s' does not work as XOF", info.Name)
 		panic(err)
 	}
@@ -56,51 +108,9 @@ func (a Algorithm) NewXOF() XOF {
 	return info.NewXOF()
 }
 
-func (a Algorithm) NewVariable(length int) (Hash, error) {
-	info := a.Info()
-	if info.NewVariable == nil {
-		err := fmt.Errorf("'%s' does not work as variable-length hash", info.Name)
-		panic(err)
-	}
-
-	return info.NewVariable(length)
-}
-
-func (a Algorithm) NewKeyed(key []byte) (Hash, error) {
-	info := a.Info()
-	if info.NewKeyed == nil {
+func (a Algorithm) newKeyed(info *Info, size int, key []byte) (Hash, error) {
+	if !info.Usage.CanKeyedHash() {
 		err := fmt.Errorf("'%s' does not work as keyed hash", info.Name)
-		panic(err)
-	}
-
-	if !info.Usage.CanFixedLengthHash() || !info.OutputSize.IsFixed() {
-		err := fmt.Errorf("'%s' does not work as fixed-length hash", info.Name)
-		panic(err)
-	}
-
-	size := info.OutputSize.Max
-	return info.NewKeyed(size, key)
-}
-
-func (a Algorithm) NewKeyedWithSize(key []byte, size int) (Hash, error) {
-	info := a.Info()
-	if info.NewKeyed == nil {
-		err := fmt.Errorf("'%s' does not work as keyed hash", info.Name)
-		panic(err)
-	}
-
-	if info.Usage.CanVariableLengthHash() {
-		if !info.OutputSize.Contains(size) {
-			err := fmt.Errorf("'%s' does not support output size %d", info.Name, size)
-			return nil, err
-		}
-
-		return info.NewKeyed(size, key)
-	}
-
-	// fixed-length keyed hash
-	if !info.Usage.CanFixedLengthHash() {
-		err := fmt.Errorf("'%s' does not work as fixed-length hash", info.Name)
 		return nil, err
 	}
 
@@ -112,13 +122,45 @@ func (a Algorithm) NewKeyedWithSize(key []byte, size int) (Hash, error) {
 	return info.NewKeyed(size, key)
 }
 
+func (a Algorithm) NewKeyed(key []byte) (Hash, error) {
+	info := a.CheckInfoKeyed()
+
+	if !info.OutputSize.IsFixed() {
+		err := fmt.Errorf("'%s' does not work as fixed-length keyed hash", info.Name)
+		return nil, err
+	}
+
+	size := info.OutputSize.Max
+	return a.newKeyed(info, size, key)
+}
+
+func (a Algorithm) NewKeyedWithSize(key []byte, size int) (Hash, error) {
+	info := a.CheckInfoKeyed()
+
+	return a.newKeyed(info, size, key)
+}
+
 func (a Algorithm) Sum(data []byte) []byte {
-	h := a.New()
+	h, err := a.New()
+	if err != nil {
+		panic(err)
+	}
+
 	_, _ = h.Write(data)
 	return h.Sum(nil)
 }
 
-func (a Algorithm) SumXOF(data []byte, length int) []byte {
+func (a Algorithm) SumWithSize(size int, data []byte) ([]byte, error) {
+	h, err := a.NewWithSize(size)
+	if err != nil {
+		return nil, err
+	}
+
+	_, _ = h.Write(data)
+	return h.Sum(nil), nil
+}
+
+func (a Algorithm) SumXOF(length int, data []byte) []byte {
 	xof := a.NewXOF()
 	_, _ = xof.Write(data)
 
@@ -138,11 +180,11 @@ func (a Algorithm) KeyedSumWithSize(key []byte, size int, data []byte) ([]byte, 
 }
 
 func (a Algorithm) KeyedSum(key []byte, data []byte) ([]byte, error) {
-	if !a.Info().Usage.CanFixedLengthHash() || !a.OutputSize().IsFixed() {
-		err := fmt.Errorf("'%s' does not work as fixed-length hash", a.Info().Name)
+	h, err := a.NewKeyed(key)
+	if err != nil {
 		return nil, err
 	}
 
-	size := a.OutputSize().Max
-	return a.KeyedSumWithSize(key, size, data)
+	_, _ = h.Write(data)
+	return h.Sum(nil), nil
 }

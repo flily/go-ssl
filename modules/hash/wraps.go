@@ -5,9 +5,9 @@ import (
 )
 
 // wrap for standard hash functions
-func hashWrap[T hash.Hash](f func() T) func() hash.Hash {
-	return func() hash.Hash {
-		return f()
+func hashWrap[T hash.Hash](f func() T) func(size int) (Hash, error) {
+	return func(_ int) (Hash, error) {
+		return f(), nil
 	}
 }
 
@@ -18,21 +18,19 @@ func xofWrap[T hash.XOF](f func() T) func() hash.XOF {
 	}
 }
 
-func blakeKeyedHashWithSize(f func(key []byte) (hash.Hash, error)) func(size int, key []byte) (hash.Hash, error) {
-	return func(_ int, key []byte) (hash.Hash, error) {
-		return f(key)
+func blakeFixedKeyedAsUnkeyed(f func(key []byte) (hash.Hash, error)) func(size int) (Hash, error) {
+	return func(_ int) (Hash, error) {
+		return f(nil)
 	}
 }
 
-func blakeKeyedHashAsNormal(f func(key []byte) (hash.Hash, error)) func() hash.Hash {
-	return func() hash.Hash {
-		h, _ := f(nil)
-		return h
-	}
-}
-
-func blakeVariableWrap(f func(size int, key []byte) (hash.Hash, error)) func(size int) (hash.Hash, error) {
-	return func(size int) (hash.Hash, error) {
+func blakeKeyedAsUnkeyed(f func(size int, key []byte) (hash.Hash, error)) func(size int) (Hash, error) {
+	return func(size int) (Hash, error) {
 		return f(size, nil)
+	}
+}
+func blakeKeyedHashWithSize(f func(key []byte) (hash.Hash, error)) func(size int, key []byte) (Hash, error) {
+	return func(_ int, key []byte) (Hash, error) {
+		return f(key)
 	}
 }

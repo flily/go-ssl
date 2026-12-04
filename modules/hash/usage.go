@@ -3,22 +3,14 @@ package hash
 type Usage int
 
 const (
-	_                          = iota
-	UsageFixedLengthHash Usage = 1 << (iota - 1)
-	UsageVariableLengthHash
-	UsageXOF
-	UsageKeyedHash
-
-	// UsageHash is alias for UsageFixedLengthHash
-	UsageHash Usage = UsageFixedLengthHash
+	_                    = iota
+	UsageHash      Usage = 1 << (iota - 1) // Usage for standard hash functions, both fixed and variable length
+	UsageKeyedHash                         // Usage for keyed hash functions
+	UsageXOF                               // Usage for extendable-output functions
 )
 
-func (u Usage) CanFixedLengthHash() bool {
-	return u&UsageFixedLengthHash != 0
-}
-
-func (u Usage) CanVariableLengthHash() bool {
-	return u&UsageVariableLengthHash != 0
+func (u Usage) CanHash() bool {
+	return u&UsageHash != 0
 }
 
 func (u Usage) CanXOF() bool {
