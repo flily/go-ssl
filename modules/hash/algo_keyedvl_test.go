@@ -86,19 +86,27 @@ func TestAlgorithmKeyedSumWithSizeWrongSizeOnBlake2s256(t *testing.T) {
 }
 
 func TestAlgorithmKeyedSumWithSizeOnHashSHA1(t *testing.T) {
-	defer shouldPanic(t, "does not implement as keyed hash")
-
 	data := []byte("lorem ipsum dolor sit amet")
 	key := []byte("secret key")
 	size := 32
 
-	_, _ = SHA1.KeyedSumWithSize(key, size, data)
+	got, err := SHA1.KeyedSumWithSize(key, size, data)
+	if err == nil {
+		t.Fatalf("SHA1.KeyedSumWithSize() should return error for keyed hash")
+	}
 
-	t.Fatalf("codes above should panic and not reach here")
+	message := "does not work as keyed hash"
+	if !strings.Contains(err.Error(), message) {
+		t.Fatalf("expect error with '%s', got %v", message, err)
+	}
+
+	if got != nil {
+		t.Fatalf("SHA1.KeyedSumWithSize() should return nil for keyed hash")
+	}
 }
 
 func TestAlgorithmKeyedSumWithSizeOnXOFShake128(t *testing.T) {
-	defer shouldPanic(t, "does not implement as keyed hash")
+	defer shouldPanic(t, "does not implement as hash")
 
 	data := []byte("lorem ipsum dolor sit amet")
 	key := []byte("secret key")

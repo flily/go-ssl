@@ -14,6 +14,15 @@ import (
 	"github.com/flily/go-ssl/modules/hash/md2" //nolint:staticcheck
 )
 
+type Info struct {
+	Name       string
+	Usage      Usage
+	BlockSize  int
+	OutputSize Range
+	NewHash    func(size int, key []byte) (Hash, error)
+	NewXOF     func(size int, key []byte) (XOF, error)
+}
+
 const (
 	Invalid Algorithm = iota
 	MD2
@@ -39,138 +48,135 @@ const (
 
 var algorithmInfo = map[Algorithm]Info{
 	MD2: {
-		Name:       "MD2",
-		Usage:      UsageHash,
-		BlockSize:  64,
-		OutputSize: NewFixedRange(16),
-		New:        hashWrap(md2.New),
+		Name:      "MD2",
+		Usage:     UsageHash,
+		BlockSize: 64,
+		NewHash:   hashWrapForStandard(md2.New),
 	},
 	MD4: {
 		Name:       "MD4",
 		Usage:      UsageHash,
 		BlockSize:  64,
 		OutputSize: NewFixedRange(16),
-		New:        hashWrap(md4.New),
+		NewHash:    hashWrapForStandard(md4.New),
 	},
 	MD5: {
 		Name:       "MD5",
 		Usage:      UsageHash,
 		BlockSize:  64,
 		OutputSize: NewFixedRange(16),
-		New:        hashWrap(md5.New),
+		NewHash:    hashWrapForStandard(md5.New),
 	},
 	SHA1: {
 		Name:       "SHA-1",
 		Usage:      UsageHash,
 		BlockSize:  64,
 		OutputSize: NewFixedRange(20),
-		New:        hashWrap(sha1.New),
+		NewHash:    hashWrapForStandard(sha1.New),
 	},
 	SHA224: {
 		Name:       "SHA-224",
 		Usage:      UsageHash,
 		BlockSize:  64,
 		OutputSize: NewFixedRange(28),
-		New:        hashWrap(sha256.New224),
+		NewHash:    hashWrapForStandard(sha256.New224),
 	},
 	SHA256: {
 		Name:       "SHA-256",
 		Usage:      UsageHash,
 		BlockSize:  64,
 		OutputSize: NewFixedRange(32),
-		New:        hashWrap(sha256.New),
+		NewHash:    hashWrapForStandard(sha256.New),
 	},
 	SHA384: {
 		Name:       "SHA-384",
 		Usage:      UsageHash,
 		BlockSize:  128,
 		OutputSize: NewFixedRange(48),
-		New:        hashWrap(sha512.New384),
+		NewHash:    hashWrapForStandard(sha512.New384),
 	},
 	SHA512: {
 		Name:       "SHA-512",
 		Usage:      UsageHash,
 		BlockSize:  128,
 		OutputSize: NewFixedRange(64),
-		New:        hashWrap(sha512.New),
+		NewHash:    hashWrapForStandard(sha512.New),
 	},
 	SHA512_224: {
 		Name:       "SHA-512/224",
 		Usage:      UsageHash,
 		BlockSize:  128,
 		OutputSize: NewFixedRange(28),
-		New:        hashWrap(sha512.New512_224),
+		NewHash:    hashWrapForStandard(sha512.New512_224),
 	},
 	SHA512_256: {
 		Name:       "SHA-512/256",
 		Usage:      UsageHash,
 		BlockSize:  128,
 		OutputSize: NewFixedRange(32),
-		New:        hashWrap(sha512.New512_256),
+		NewHash:    hashWrapForStandard(sha512.New512_256),
 	},
 	SHA3_224: {
 		Name:       "SHA3-224",
 		Usage:      UsageHash,
 		BlockSize:  144,
 		OutputSize: NewFixedRange(28),
-		New:        hashWrap(sha3.New224),
+		NewHash:    hashWrapForStandard(sha3.New224),
 	},
 	SHA3_256: {
 		Name:       "SHA3-256",
 		Usage:      UsageHash,
 		BlockSize:  136,
 		OutputSize: NewFixedRange(32),
-		New:        hashWrap(sha3.New256),
+		NewHash:    hashWrapForStandard(sha3.New256),
 	},
 	SHA3_384: {
 		Name:       "SHA3-384",
 		Usage:      UsageHash,
 		BlockSize:  104,
 		OutputSize: NewFixedRange(48),
-		New:        hashWrap(sha3.New384),
+		NewHash:    hashWrapForStandard(sha3.New384),
 	},
 	SHA3_512: {
 		Name:       "SHA3-512",
 		Usage:      UsageHash,
 		BlockSize:  72,
 		OutputSize: NewFixedRange(64),
-		New:        hashWrap(sha3.New512),
+		NewHash:    hashWrapForStandard(sha3.New512),
 	},
 	SHAKE128: {
 		Name:       "SHAKE-128",
 		Usage:      UsageXOF,
 		BlockSize:  168,
 		OutputSize: NewRangeAtLeast(1),
-		NewXOF:     xofWrap(sha3.NewSHAKE128),
+		NewXOF:     xofWrapForStandard(sha3.NewSHAKE128),
 	},
 	SHAKE256: {
 		Name:       "SHAKE-256",
 		Usage:      UsageXOF,
 		BlockSize:  136,
 		OutputSize: NewRangeAtLeast(1),
-		NewXOF:     xofWrap(sha3.NewSHAKE256),
+		NewXOF:     xofWrapForStandard(sha3.NewSHAKE256),
 	},
 	BLAKE2S_128: {
 		Name:       "BLAKE2S-128",
 		Usage:      UsageKeyedHash,
 		BlockSize:  64,
 		OutputSize: NewFixedRange(16),
-		NewKeyed:   blakeKeyedHashWithSize(blake2s.New128),
+		NewHash:    hashWrapForFixedLengthKeyed(blake2s.New128),
 	},
 	BLAKE2S_256: {
 		Name:       "BLAKE2S-256",
 		Usage:      UsageHash | UsageKeyedHash,
 		BlockSize:  64,
 		OutputSize: NewFixedRange(32),
-		New:        blakeFixedKeyedAsUnkeyed(blake2s.New256),
-		NewKeyed:   blakeKeyedHashWithSize(blake2s.New256),
+		NewHash:    hashWrapForFixedLengthKeyed(blake2s.New256),
 	},
 	BLAKE2B: {
 		Name:       "BLAKE2B",
 		Usage:      UsageHash | UsageKeyedHash,
 		BlockSize:  128,
 		OutputSize: NewRange(1, 64),
-		New:        blakeKeyedAsUnkeyed(blake2b.New),
-		NewKeyed:   blake2b.New,
+		NewHash:    blake2b.New,
 	},
 }

@@ -47,7 +47,7 @@ func TestAlgorithmSumOnStandardVariableLengthHashBlake2b(t *testing.T) {
 func TestAlgorithmSumOnXOFSHAKE128(t *testing.T) {
 	data := []byte("lorem ipsum dolor sit amet")
 
-	defer shouldPanic(t, "does not implement as standard hash")
+	defer shouldPanic(t, "does not implement as hash")
 
 	_ = SHAKE128.Sum(data)
 
@@ -57,7 +57,7 @@ func TestAlgorithmSumOnXOFSHAKE128(t *testing.T) {
 func TestAlgorithmSumOnFixedLengthKeyedHashBlake2s128(t *testing.T) {
 	data := []byte("lorem ipsum dolor sit amet")
 
-	defer shouldPanic(t, "does not implement as standard hash")
+	defer shouldPanic(t, "does not work as standard hash")
 
 	_ = BLAKE2S_128.Sum(data)
 
