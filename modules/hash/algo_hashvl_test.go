@@ -14,7 +14,7 @@ func TestAlgorithmSumWithSizeOnInvalid(t *testing.T) {
 	defer shouldPanic(t, "unsupported algorithm")
 
 	data := []byte("lorem ipsum dolor sit amet")
-	_, _ = Invalid.SumWithSize(32, data)
+	_, _ = Invalid.SumInSize(32, data)
 
 	t.Fatalf("codes above should panic and not reach here")
 }
@@ -23,7 +23,7 @@ func TestAlgorithmSumWithSizeOnBlake2b(t *testing.T) {
 	data := []byte("lorem ipsum dolor sit amet")
 	size := 32
 
-	got, err := BLAKE2B.SumWithSize(size, data)
+	got, err := BLAKE2B.SumInSize(size, data)
 	if err != nil {
 		t.Fatalf("BLAKE2B.SumWithSize() error = %v", err)
 	}
@@ -44,7 +44,7 @@ func TestAlgorithmSumWithSizeOutOfRangeOnBlake2b(t *testing.T) {
 	data := []byte("lorem ipsum dolor sit amet")
 	size := 256
 
-	result, err := BLAKE2B.SumWithSize(size, data)
+	result, err := BLAKE2B.SumInSize(size, data)
 	if err == nil {
 		t.Fatalf("BLAKE2B.SumWithSize() should return error for unsupported size %d", size)
 	}
@@ -63,7 +63,7 @@ func TestAlgorithmSumWithSizeOnHashSHA1(t *testing.T) {
 	data := []byte("lorem ipsum dolor sit amet")
 	size := 20
 
-	got, err := SHA1.SumWithSize(size, data)
+	got, err := SHA1.SumInSize(size, data)
 	if err != nil {
 		t.Fatalf("SHA1.SumWithSize() error = %v", err)
 	}
@@ -86,7 +86,7 @@ func TestAlgorithmSumWithSizeWrongSizeOnHashSHA1(t *testing.T) {
 	data := []byte("lorem ipsum dolor sit amet")
 	size := 16
 
-	got, err := SHA1.SumWithSize(size, data)
+	got, err := SHA1.SumInSize(size, data)
 	if err == nil {
 		t.Fatalf("SHA1.SumWithSize() should return error for unsupported size %d", size)
 	}
@@ -107,7 +107,7 @@ func TestAlgorithmSumWithSizeOnXOFShake128(t *testing.T) {
 	data := []byte("lorem ipsum dolor sit amet")
 	size := 32
 
-	_, _ = SHAKE128.SumWithSize(size, data)
+	_, _ = SHAKE128.SumInSize(size, data)
 
 	t.Fatalf("codes above should panic and not reach here")
 }

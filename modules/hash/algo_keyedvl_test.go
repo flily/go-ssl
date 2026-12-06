@@ -17,7 +17,7 @@ func TestAlgorithmKeyedSumWithSizeInvalid(t *testing.T) {
 	key := []byte("secret key")
 	size := 32
 
-	_, _ = Invalid.KeyedSumWithSize(key, size, data)
+	_, _ = Invalid.KeyedSumInSize(key, size, data)
 
 	t.Fatalf("codes above should panic and not reach here")
 }
@@ -27,7 +27,7 @@ func TestAlgorithmKeyedSumWithSizeOnBlake2s256(t *testing.T) {
 	key := []byte("secret key")
 	size := 32
 
-	got, err := BLAKE2S_256.KeyedSumWithSize(key, size, data)
+	got, err := BLAKE2S_256.KeyedSumInSize(key, size, data)
 	if err != nil {
 		t.Fatalf("BLAKE2S_256.KeyedSumWithSize() error = %v", err)
 	}
@@ -49,7 +49,7 @@ func TestAlgorithmKeyedSumWithSizeOnBlake2b(t *testing.T) {
 	key := []byte("secret key")
 	size := 32
 
-	got, err := BLAKE2B.KeyedSumWithSize(key, size, data)
+	got, err := BLAKE2B.KeyedSumInSize(key, size, data)
 	if err != nil {
 		t.Fatalf("BLAKE2B.KeyedSumWithSize() error = %v", err)
 	}
@@ -71,7 +71,7 @@ func TestAlgorithmKeyedSumWithSizeWrongSizeOnBlake2s256(t *testing.T) {
 	key := []byte("secret key")
 	size := 16
 
-	got, err := BLAKE2S_256.KeyedSumWithSize(key, size, data)
+	got, err := BLAKE2S_256.KeyedSumInSize(key, size, data)
 	if err == nil {
 		t.Fatalf("BLAKE2S_256.KeyedSumWithSize() should return error for unsupported size %d", size)
 	}
@@ -90,7 +90,7 @@ func TestAlgorithmKeyedSumWithSizeOnHashSHA1(t *testing.T) {
 	key := []byte("secret key")
 	size := 32
 
-	got, err := SHA1.KeyedSumWithSize(key, size, data)
+	got, err := SHA1.KeyedSumInSize(key, size, data)
 	if err == nil {
 		t.Fatalf("SHA1.KeyedSumWithSize() should return error for keyed hash")
 	}
@@ -112,7 +112,7 @@ func TestAlgorithmKeyedSumWithSizeOnXOFShake128(t *testing.T) {
 	key := []byte("secret key")
 	size := 32
 
-	_, _ = SHAKE128.KeyedSumWithSize(key, size, data)
+	_, _ = SHAKE128.KeyedSumInSize(key, size, data)
 
 	t.Fatalf("codes above should panic and not reach here")
 }

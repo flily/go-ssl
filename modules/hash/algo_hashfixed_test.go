@@ -57,7 +57,7 @@ func TestAlgorithmSumOnXOFSHAKE128(t *testing.T) {
 func TestAlgorithmSumOnFixedLengthKeyedHashBlake2s128(t *testing.T) {
 	data := []byte("lorem ipsum dolor sit amet")
 
-	defer shouldPanic(t, "does not work as standard hash")
+	defer shouldPanic(t, "works only with a key")
 
 	_ = BLAKE2S_128.Sum(data)
 
