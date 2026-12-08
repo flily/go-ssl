@@ -1,5 +1,9 @@
 package sm3
 
+import (
+	"hash"
+)
+
 const (
 	SM3OutputSize     = 32 // 256 bits
 	SM3BlockSize      = 64 // 512 bits
@@ -31,6 +35,13 @@ type SM3State struct {
 	BOffset int
 }
 
+func NewSM3State() *SM3State {
+	s := &SM3State{}
+	s.Reset()
+
+	return s
+}
+
 func (s *SM3State) Reset() {
 	s.Count = 0
 	clear(s.B[:])
@@ -40,21 +51,29 @@ func (s *SM3State) Reset() {
 }
 
 func (s *SM3State) Update(data []byte) {
-	remain := s.BOffset
 	s.Count += uint64(len(data)) << 3
 
-	dataIndex := 0
-	for dataIndex < len(data) {
-		copyLength := copy(s.B[remain:], data[dataIndex:])
-		if copyLength+remain < SM3BlockSize {
-			s.BOffset = copyLength + remain
-			break
+	start := 0
+	if s.BOffset > 0 {
+		start = copy(s.B[s.BOffset:], data)
+		if s.BOffset+start < SM3BlockSize {
+			s.BOffset += start
+			return
 		}
 
-		remain = 0
-
 		CF(s.B[:], s.V[:])
-		dataIndex += copyLength
+		s.BOffset = 0
+	}
+
+	length := len(data)
+	for length-start >= SM3BlockSize {
+		CF(data[start:start+SM3BlockSize], s.V[:])
+		start += SM3BlockSize
+	}
+
+	if length-start > 0 {
+		copy(s.B[:], data[start:])
+		s.BOffset = length - start
 	}
 }
 
@@ -105,12 +124,32 @@ func (s *SM3State) Digest() []byte {
 	return digest
 }
 
+func (s *SM3State) Write(b []byte) (int, error) {
+	s.Update(b)
+	return len(b), nil
+}
+
 func (s *SM3State) BlockSize() int {
 	return SM3BlockSize
 }
 
 func (s *SM3State) Size() int {
 	return SM3OutputSize
+}
+
+func (s *SM3State) Sum(b []byte) []byte {
+	// make a copy of the current state to avoid modifying it
+	copied := *s
+
+	copied.Final()
+	d := copied.Digest()
+	return append(b, d...)
+}
+
+func New() hash.Hash {
+	s := &SM3State{}
+	s.Reset()
+	return s
 }
 
 func Sum(data []byte) []byte {
