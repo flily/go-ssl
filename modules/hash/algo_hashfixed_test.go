@@ -5,6 +5,8 @@ import (
 
 	"bytes"
 	"crypto/sha1"
+
+	"golang.org/x/crypto/blake2s"
 )
 
 func TestAlgorithmSumInvalid(t *testing.T) {
@@ -62,6 +64,16 @@ func TestAlgorithmSumOnFixedLengthKeyedHashBlake2s128(t *testing.T) {
 	_ = BLAKE2S_128.Sum(data)
 
 	t.Fatalf("codes above should panic and not reach here")
+}
+
+func TestAlgorithmSumOnFixedLengthUnkeyedHashBlake2s256(t *testing.T) {
+	data := []byte("lorem ipsum dolor sit amet")
+
+	got := BLAKE2S_256.Sum(data)
+	exp := blake2s.Sum256(data)
+	if !bytes.Equal(got, exp[:]) {
+		t.Errorf("BLAKE2S_256.Sum() = %x, want %x", got, exp)
+	}
 }
 
 func TestAlgorithmSumOnVariableLengthKeyedHashBlake2b(t *testing.T) {

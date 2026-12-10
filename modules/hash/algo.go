@@ -46,93 +46,114 @@ func (a Algorithm) OutputSize() Range {
 	return info.OutputSize
 }
 
-func (a Algorithm) newHash(info *Info, size int) (Hash, error) {
+func (a Algorithm) checkHashInfo(info *Info, outputSize int, key []byte) (int, error) {
+	var size int
+
 	if !info.Usage.CanHash() {
 		err := fmt.Errorf("'%s' does not work as standard hash", info.Name)
-		return nil, err
+		return -1, err
 	}
 
-	if info.Usage.IsKeyRequired() {
-		err := fmt.Errorf("%s works only with a key", info.Name)
-		return nil, err
+	if outputSize < 0 {
+		// output size not specified, only works for fixed-length hash
+		if !info.OutputSize.IsFixed() {
+			err := fmt.Errorf("'%s' does not work as fixed-length hash ", info.Name)
+			return -1, err
+		}
+
+		size = info.OutputSize.Max
+
+	} else {
+		if !info.OutputSize.Contains(outputSize) {
+			err := fmt.Errorf("'%s' does not support output size %d, expected %v", info.Name, outputSize, info.OutputSize)
+			return -1, err
+		}
+
+		size = outputSize
 	}
 
-	if !info.OutputSize.Contains(size) {
-		err := fmt.Errorf("'%s' does not support output size %d", info.Name, size)
-		return nil, err
+	if key == nil && info.Usage.IsKeyRequired() {
+		err := fmt.Errorf("'%s' works only with a key", info.Name)
+		return -1, err
 	}
 
-	return info.NewHash(size, nil)
-}
-
-func (a Algorithm) New() (Hash, error) {
-	info := a.CheckInfoHash()
-
-	if !info.OutputSize.IsFixed() {
-		err := fmt.Errorf("'%s' does not work as fixed-length hash", info.Name)
-		return nil, err
-	}
-
-	return a.newHash(info, info.OutputSize.Max)
-}
-
-func (a Algorithm) NewWithSize(size int) (Hash, error) {
-	info := a.CheckInfoHash()
-
-	return a.newHash(info, size)
-}
-
-func (a Algorithm) NewXOF(size int) XOF {
-	info := a.CheckInfoXOF()
-
-	if !info.Usage.CanXOF() {
-		err := fmt.Errorf("'%s' does not work as XOF", info.Name)
-		panic(err)
-	}
-
-	if !info.OutputSize.Contains(size) {
-		err := fmt.Errorf("'%s' does not support output size %d", info.Name, size)
-		panic(err)
-	}
-
-	xof, err := info.NewXOF(size, nil)
-	if err != nil {
-		panic(err)
-	}
-
-	return xof
-}
-
-func (a Algorithm) newKeyed(info *Info, size int, key []byte) (Hash, error) {
-	if !info.Usage.CanKeyed() {
+	if key != nil && !info.Usage.CanKeyed() {
 		err := fmt.Errorf("'%s' does not work as keyed hash", info.Name)
-		return nil, err
+		return -1, err
 	}
 
-	if !info.OutputSize.Contains(size) {
-		err := fmt.Errorf("'%s' does not support output size %d", info.Name, size)
+	return size, nil
+}
+
+func (a Algorithm) newHash(outputSize int, key []byte) (Hash, error) {
+	info := a.CheckInfoHash()
+	size, err := a.checkHashInfo(info, outputSize, key)
+	if err != nil {
 		return nil, err
 	}
 
 	return info.NewHash(size, key)
 }
 
-func (a Algorithm) NewKeyed(key []byte) (Hash, error) {
-	info := a.CheckInfoHash()
+func (a Algorithm) checkXOFInfo(info *Info, outputSize int, key []byte) (int, error) {
+	if !info.Usage.CanXOF() {
+		err := fmt.Errorf("'%s' does not work as XOF", info.Name)
+		return -1, err
+	}
 
-	if !info.OutputSize.IsFixed() {
-		err := fmt.Errorf("'%s' does not work as fixed-length keyed hash", info.Name)
+	if outputSize < 0 {
+		err := fmt.Errorf("'%s' XOF requires an output size", info.Name)
+		return -1, err
+	}
+
+	if !info.OutputSize.Contains(outputSize) {
+		err := fmt.Errorf("'%s' does not support output size %d, expected %v", info.Name, outputSize, info.OutputSize)
+		return -1, err
+	}
+
+	size := outputSize
+
+	if key == nil && info.Usage.IsKeyRequired() {
+		err := fmt.Errorf("'%s' works only with a key", info.Name)
+		return -1, err
+	}
+
+	if key != nil && !info.Usage.CanKeyed() {
+		err := fmt.Errorf("'%s' does not work as keyed hash", info.Name)
+		return -1, err
+	}
+
+	return size, nil
+}
+
+func (a Algorithm) New() (Hash, error) {
+	return a.newHash(-1, nil)
+}
+
+func (a Algorithm) NewWithSize(size int) (Hash, error) {
+	return a.newHash(size, nil)
+}
+
+func (a Algorithm) newXOF(outputSize int, key []byte) (XOF, error) {
+	info := a.CheckInfoXOF()
+	size, err := a.checkXOFInfo(info, outputSize, key)
+	if err != nil {
 		return nil, err
 	}
 
-	size := info.OutputSize.Max
-	return a.newKeyed(info, size, key)
+	return info.NewXOF(size, key)
+}
+
+func (a Algorithm) NewXOF(size int) (XOF, error) {
+	return a.newXOF(size, nil)
+}
+
+func (a Algorithm) NewKeyed(key []byte) (Hash, error) {
+	return a.newHash(-1, key)
 }
 
 func (a Algorithm) NewKeyedWithSize(key []byte, size int) (Hash, error) {
-	info := a.CheckInfoHash()
-
-	return a.newKeyed(info, size, key)
+	return a.newHash(size, key)
 }
 
 // Sum computes the hash of the given data using the default output size.
@@ -162,9 +183,12 @@ func (a Algorithm) SumInSize(size int, data []byte) ([]byte, error) {
 // SumXOF computes the XOF of the given data with the specified output length.
 // It panics if the hash algorithm does not support XOF.
 func (a Algorithm) SumXOF(length int, data []byte) []byte {
-	xof := a.NewXOF(length)
-	_, _ = xof.Write(data)
+	xof, err := a.NewXOF(length)
+	if err != nil {
+		panic(err)
+	}
 
+	_, _ = xof.Write(data)
 	result := make([]byte, length)
 	_, _ = xof.Read(result)
 	return result
@@ -194,56 +218,14 @@ func (a Algorithm) KeyedSum(key []byte, data []byte) ([]byte, error) {
 	return h.Sum(nil), nil
 }
 
-func (a Algorithm) newCheckInfo(info *Info, opt *HashOption) error {
-	if !info.OutputSize.Contains(opt.OutputSize) {
-		err := fmt.Errorf("'%s' does not support output size %d", info.Name, opt.OutputSize)
-		return err
-	}
-
-	if opt.Key == nil {
-		if info.Usage.IsKeyRequired() {
-			err := fmt.Errorf("'%s' requires a key", info.Name)
-			return err
-		}
-	} else {
-		if !info.Usage.CanKeyed() {
-			err := fmt.Errorf("'%s' does not support keyed hashing", info.Name)
-			return err
-		}
-	}
-
-	return nil
-}
-
 func (a Algorithm) NewHashWith(opts ...*HashOption) (Hash, error) {
 	opt := JoinOptions(opts...)
 
-	info := a.CheckInfoHash()
-	if !info.Usage.CanHash() {
-		err := fmt.Errorf("'%s' does not support NewHash", info.Name)
-		return nil, err
-	}
-
-	if err := a.newCheckInfo(info, opt); err != nil {
-		return nil, err
-	}
-
-	return info.NewHash(opt.OutputSize, opt.Key)
+	return a.newHash(opt.OutputSize, opt.Key)
 }
 
 func (a Algorithm) NewXOFWith(opts ...*HashOption) (XOF, error) {
 	opt := JoinOptions(opts...)
 
-	info := a.CheckInfoXOF()
-
-	if !info.Usage.CanXOF() {
-		err := fmt.Errorf("'%s' does not work as XOF", info.Name)
-		return nil, err
-	}
-
-	if err := a.newCheckInfo(info, opt); err != nil {
-		return nil, err
-	}
-
-	return info.NewXOF(opt.OutputSize, opt.Key)
+	return a.newXOF(opt.OutputSize, opt.Key)
 }

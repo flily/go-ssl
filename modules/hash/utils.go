@@ -1,6 +1,8 @@
 package hash
 
-import "fmt"
+import (
+	"fmt"
+)
 
 // Range represents the valid range of output sizes for a hash algorithm.
 // Min and Max define the inclusive bounds of the range.

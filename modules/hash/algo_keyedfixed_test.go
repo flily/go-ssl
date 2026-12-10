@@ -67,10 +67,10 @@ func TestAlgorithmKeyedSumOnVLKeyedBlake2b(t *testing.T) {
 
 	result, err := BLAKE2B.KeyedSum(key, data)
 	if err == nil {
-		t.Fatalf("BLAKE2B.KeyedSum() should return error for fixed-length keyed hash")
+		t.Fatalf("BLAKE2B.KeyedSum() should return error for fixed-length hash")
 	}
 
-	message := "does not work as fixed-length keyed hash"
+	message := "does not work as fixed-length hash"
 	if !strings.Contains(err.Error(), message) {
 		t.Fatalf("expect error with '%s', got %v", message, err)
 	}

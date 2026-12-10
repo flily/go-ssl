@@ -88,7 +88,7 @@ func TestAlgorithmKeyedSumWithSizeWrongSizeOnBlake2s256(t *testing.T) {
 func TestAlgorithmKeyedSumWithSizeOnHashSHA1(t *testing.T) {
 	data := []byte("lorem ipsum dolor sit amet")
 	key := []byte("secret key")
-	size := 32
+	size := 20
 
 	got, err := SHA1.KeyedSumInSize(key, size, data)
 	if err == nil {

@@ -37,9 +37,17 @@ func (o *HashOption) WithSize(size int) *HashOption {
 	return o
 }
 
+func (o *HashOption) IsOutputSizeSpecified() bool {
+	return o.OutputSize > 0
+}
+
 func (o *HashOption) WithKey(key []byte) *HashOption {
 	o.Key = key
 	return o
+}
+
+func (o *HashOption) HashKey() bool {
+	return o.Key != nil
 }
 
 func (o *HashOption) Join(other *HashOption) *HashOption {

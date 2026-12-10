@@ -12,16 +12,8 @@ import (
 	"golang.org/x/crypto/md4" //nolint:staticcheck
 
 	"github.com/flily/go-ssl/modules/hash/md2" //nolint:staticcheck
+	"github.com/flily/go-ssl/modules/hash/sm3"
 )
-
-type Info struct {
-	Name       string
-	Usage      Usage
-	BlockSize  int
-	OutputSize Range
-	NewHash    func(size int, key []byte) (Hash, error)
-	NewXOF     func(size int, key []byte) (XOF, error)
-}
 
 const (
 	Invalid Algorithm = iota
@@ -44,6 +36,7 @@ const (
 	BLAKE2S_128
 	BLAKE2S_256
 	BLAKE2B
+	SM3
 )
 
 var algorithmInfo = map[Algorithm]Info{
@@ -178,5 +171,12 @@ var algorithmInfo = map[Algorithm]Info{
 		BlockSize:  128,
 		OutputSize: NewRange(1, 64),
 		NewHash:    blake2b.New,
+	},
+	SM3: {
+		Name:       "SM3",
+		Usage:      UsageUnkeyedHash,
+		BlockSize:  64,
+		OutputSize: NewFixedRange(32),
+		NewHash:    hashWrapForStandard(sm3.New),
 	},
 }
