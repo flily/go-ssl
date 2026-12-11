@@ -9,6 +9,18 @@ type Info struct {
 	NewXOF     func(size int, key []byte) (XOF, error)
 }
 
+func (i *Info) CanHash() bool {
+	return i.NewHash != nil
+}
+
+func (i *Info) CanXOF() bool {
+	return i.NewXOF != nil
+}
+
+func (i *Info) Check() error {
+	return nil
+}
+
 func RegisterNewAlgorithm(a Algorithm, info *Info) {
 	if _, found := algorithmInfo[a]; found {
 		panic("algorithm already registered")
@@ -32,4 +44,3 @@ func GetAlgorithms() []Algorithm {
 
 	return algs
 }
-

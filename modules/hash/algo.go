@@ -18,8 +18,8 @@ func (a Algorithm) Info() *Info {
 
 func (a Algorithm) CheckInfoHash() *Info {
 	info := a.Info()
-	if info.NewHash == nil {
-		err := fmt.Errorf("'%s' does not implement as hash", info.Name)
+	if !info.CanHash() {
+		err := fmt.Errorf("'%s' does not work as hash", info.Name)
 		panic(err)
 	}
 
@@ -28,8 +28,8 @@ func (a Algorithm) CheckInfoHash() *Info {
 
 func (a Algorithm) CheckInfoXOF() *Info {
 	info := a.Info()
-	if info.NewXOF == nil {
-		err := fmt.Errorf("'%s' does not implement as XOF", info.Name)
+	if !info.CanXOF() {
+		err := fmt.Errorf("'%s' does not work as XOF", info.Name)
 		panic(err)
 	}
 
@@ -48,11 +48,6 @@ func (a Algorithm) OutputSize() Range {
 
 func (a Algorithm) checkHashInfo(info *Info, outputSize int, key []byte) (int, error) {
 	var size int
-
-	if !info.Usage.CanHash() {
-		err := fmt.Errorf("'%s' does not work as standard hash", info.Name)
-		return -1, err
-	}
 
 	if outputSize < 0 {
 		// output size not specified, only works for fixed-length hash
@@ -96,11 +91,6 @@ func (a Algorithm) newHash(outputSize int, key []byte) (Hash, error) {
 }
 
 func (a Algorithm) checkXOFInfo(info *Info, outputSize int, key []byte) (int, error) {
-	if !info.Usage.CanXOF() {
-		err := fmt.Errorf("'%s' does not work as XOF", info.Name)
-		return -1, err
-	}
-
 	if outputSize < 0 {
 		err := fmt.Errorf("'%s' XOF requires an output size", info.Name)
 		return -1, err
@@ -113,13 +103,14 @@ func (a Algorithm) checkXOFInfo(info *Info, outputSize int, key []byte) (int, er
 
 	size := outputSize
 
-	if key == nil && info.Usage.IsKeyRequired() {
-		err := fmt.Errorf("'%s' works only with a key", info.Name)
-		return -1, err
-	}
+	// keyed only XOF are not listed yet.
+	// if key == nil && info.Usage.IsKeyRequired() {
+	// 	err := fmt.Errorf("'%s' works only with a key", info.Name)
+	// 	return -1, err
+	// }
 
 	if key != nil && !info.Usage.CanKeyed() {
-		err := fmt.Errorf("'%s' does not work as keyed hash", info.Name)
+		err := fmt.Errorf("'%s' does not work as keyed XOF", info.Name)
 		return -1, err
 	}
 
@@ -191,6 +182,19 @@ func (a Algorithm) SumXOF(length int, data []byte) []byte {
 	_, _ = xof.Write(data)
 	result := make([]byte, length)
 	_, _ = xof.Read(result)
+	return result
+}
+
+func (a Algorithm) KeyedSumXOF(key []byte, length int, data []byte) []byte {
+	xof, err := a.newXOF(length, key)
+	if err != nil {
+		panic(err)
+	}
+
+	_, _ = xof.Write(data)
+	result := make([]byte, length)
+	_, _ = xof.Read(result)
+
 	return result
 }
 

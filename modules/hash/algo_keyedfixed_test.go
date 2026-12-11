@@ -100,7 +100,7 @@ func TestAlgorithmKeyedSumOnHashSHA1(t *testing.T) {
 }
 
 func TestAlgorithmKeyedSumOnXOFShake128(t *testing.T) {
-	defer shouldPanic(t, "does not implement as hash")
+	defer shouldPanic(t, "does not work as hash")
 
 	data := []byte("lorem ipsum dolor sit amet")
 	key := []byte("secret key")

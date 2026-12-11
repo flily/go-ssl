@@ -49,7 +49,7 @@ func TestAlgorithmSumOnStandardVariableLengthHashBlake2b(t *testing.T) {
 func TestAlgorithmSumOnXOFSHAKE128(t *testing.T) {
 	data := []byte("lorem ipsum dolor sit amet")
 
-	defer shouldPanic(t, "does not implement as hash")
+	defer shouldPanic(t, "does not work as hash")
 
 	_ = SHAKE128.Sum(data)
 

@@ -102,7 +102,7 @@ func TestAlgorithmSumWithSizeWrongSizeOnHashSHA1(t *testing.T) {
 }
 
 func TestAlgorithmSumWithSizeOnXOFShake128(t *testing.T) {
-	defer shouldPanic(t, "does not implement as hash")
+	defer shouldPanic(t, "does not work as hash")
 
 	data := []byte("lorem ipsum dolor sit amet")
 	size := 32

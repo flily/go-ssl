@@ -35,7 +35,9 @@ const (
 	SHAKE256
 	BLAKE2S_128
 	BLAKE2S_256
+	BLAKE2XS
 	BLAKE2B
+	BLAKE2XB
 	SM3
 )
 
@@ -165,12 +167,26 @@ var algorithmInfo = map[Algorithm]Info{
 		OutputSize: NewFixedRange(32),
 		NewHash:    hashWrapForFixedLengthKeyed(blake2s.New256),
 	},
+	BLAKE2XS: {
+		Name:       "BLAKE2XS",
+		Usage:      UsageUnkeyedXOF | UsageKeyedXOF,
+		BlockSize:  64,
+		OutputSize: NewRange(1, 0xfffe),
+		NewXOF:     newBlake2xsXOF,
+	},
 	BLAKE2B: {
 		Name:       "BLAKE2B",
 		Usage:      UsageUnkeyedHash | UsageKeyedHash,
 		BlockSize:  128,
 		OutputSize: NewRange(1, 64),
 		NewHash:    blake2b.New,
+	},
+	BLAKE2XB: {
+		Name:       "BLAKE2XB",
+		Usage:      UsageUnkeyedXOF | UsageKeyedXOF,
+		BlockSize:  128,
+		OutputSize: NewRange(1, 0xfffffffe),
+		NewXOF:     newBlake2xbXOF,
 	},
 	SM3: {
 		Name:       "SM3",
