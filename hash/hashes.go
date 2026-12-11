@@ -11,8 +11,8 @@ import (
 	"golang.org/x/crypto/blake2s"
 	"golang.org/x/crypto/md4" //nolint:staticcheck
 
-	"github.com/flily/go-ssl/modules/hash/md2" //nolint:staticcheck
-	"github.com/flily/go-ssl/modules/hash/sm3"
+	"github.com/flily/go-ssl/hash/md2" //nolint:staticcheck
+	"github.com/flily/go-ssl/hash/sm3"
 )
 
 const (

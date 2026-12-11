@@ -1,8 +1,10 @@
 package md2
 
 import (
-	"bytes"
 	"testing"
+
+	"bytes"
+	"crypto/rand"
 
 	"encoding/hex"
 )
@@ -55,5 +57,25 @@ func TestMD2(t *testing.T) {
 		if !bytes.Equal(got2, output) {
 			t.Errorf("MD2(calcHashSum) %q = %x; want %s", tt.input, got2, tt.expected)
 		}
+	}
+}
+
+func BenchmarkMD2Small(b *testing.B) {
+	b.ReportAllocs()
+
+	data := []byte("the quick brown fox jumps over the lazy dog")
+	for b.Loop() {
+		_ = Sum(data)
+	}
+}
+
+func BenchmarkMD2Large(b *testing.B) {
+	b.ReportAllocs()
+
+	data := make([]byte, 1024*1024*10) // 10 MiB of data
+	_, _ = rand.Read(data)
+
+	for b.Loop() {
+		_ = Sum(data)
 	}
 }
