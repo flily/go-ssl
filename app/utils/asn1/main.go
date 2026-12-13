@@ -16,7 +16,10 @@ func decodeASN1ObjectFromFile(filename string) (asn1decode.ASN1Object, error) {
 		return nil, err
 	}
 
-	defer fd.Close()
+	defer func() {
+		_ = fd.Close()
+	}()
+
 	content, err := io.ReadAll(fd)
 	if err != nil {
 		return nil, err

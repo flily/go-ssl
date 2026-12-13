@@ -60,16 +60,16 @@ func (c *Context) SetOut(outFile string) error {
 }
 
 func (c *Context) Close() {
-	c.In.Close()
-	c.Out.Close()
+	_ = c.In.Close()
+	_ = c.Out.Close()
 }
 
 func (c *Context) CloseNonDefault() {
 	if c.InFilename != "-" {
-		c.In.Close()
+		_ = c.In.Close()
 	}
 
 	if c.OutFilename != "-" {
-		c.Out.Close()
+		_ = c.Out.Close()
 	}
 }

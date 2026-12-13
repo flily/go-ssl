@@ -10,6 +10,8 @@ import (
 	"github.com/flily/go-ssl/common/prettyprint"
 )
 
+// nolint SA1019
+// TODO: remove deprecated usage of parameter fields
 func showECPublicKeyXY(publicKey *ecdsa.PublicKey, showQ bool, showQCompress bool) {
 	if showQ {
 		if showQCompress {
@@ -25,6 +27,8 @@ func showECPublicKeyXY(publicKey *ecdsa.PublicKey, showQ bool, showQCompress boo
 	}
 }
 
+// nolint SA1019
+// TODO: remove deprecated usage of parameter fields
 func showECPrivateKey(privateKey *ecdsa.PrivateKey, showQ bool, showQCompress bool) {
 	fmt.Printf("curve: %s\n", privateKey.Curve.Params().Name)
 	prettyprint.PrintBinary("D (Private)", privateKey.D.Bytes())
@@ -57,7 +61,7 @@ func loadECKey(filename string) (*ecdsa.PrivateKey, *ecdsa.PublicKey, error) {
 		c = c.Next()
 	}
 
-	return nil, nil, fmt.Errorf("No EC key found")
+	return nil, nil, fmt.Errorf("no EC key found")
 }
 
 func ecCommandShow(ctx *clicontext.CommandContext) error {

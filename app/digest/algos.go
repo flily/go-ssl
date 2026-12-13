@@ -1,40 +1,28 @@
 package digest
 
 import (
-	"crypto/md5"
-	"crypto/sha1"
-	"crypto/sha256"
-	"crypto/sha512"
-	"fmt"
-	"hash"
-	"strings"
-
-	"golang.org/x/crypto/md4" //nolint:all
-	"golang.org/x/crypto/sha3"
+	"github.com/flily/go-ssl/hash"
 )
 
-var algorithmMap = map[string]func() hash.Hash{
-	"md4":        md4.New,
-	"md5":        md5.New,
-	"sha1":       sha1.New,
-	"sha224":     sha256.New224,
-	"sha256":     sha256.New,
-	"sha384":     sha512.New384,
-	"sha512":     sha512.New,
-	"sha512-224": sha512.New512_224,
-	"sha512-256": sha512.New512_256,
-	"sha3-224":   sha3.New224,
-	"sha3-256":   sha3.New256,
-	"sha3-384":   sha3.New384,
-	"sha3-512":   sha3.New512,
-}
-
-func getHasher(algo string) (hash.Hash, error) {
-	newFunc, found := algorithmMap[strings.ToLower(algo)]
-	if !found {
-		err := fmt.Errorf("no algorithm '%s'", algo)
-		return nil, err
-	}
-
-	return newFunc(), nil
+var algorithmMap = map[string]hash.Algorithm{
+	"md2":         hash.MD2,
+	"md4":         hash.MD4,
+	"md5":         hash.MD5,
+	"sha1":        hash.SHA1,
+	"sha224":      hash.SHA224,
+	"sha256":      hash.SHA256,
+	"sha384":      hash.SHA384,
+	"sha512":      hash.SHA512,
+	"sha512-224":  hash.SHA512_224,
+	"sha512-256":  hash.SHA512_256,
+	"sha3-224":    hash.SHA3_224,
+	"sha3-256":    hash.SHA3_256,
+	"sha3-384":    hash.SHA3_384,
+	"sha3-512":    hash.SHA3_512,
+	"shake128":    hash.SHAKE128,
+	"shake256":    hash.SHAKE256,
+	"blake2s-128": hash.BLAKE2S_128,
+	"blake2s-256": hash.BLAKE2S_256,
+	"blake2b":     hash.BLAKE2B,
+	"sm3":         hash.SM3,
 }

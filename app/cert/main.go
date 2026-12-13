@@ -22,6 +22,8 @@ func showPublicKey(publicKey any) {
 
 	if key, ok := publicKey.(*ecdsa.PublicKey); ok {
 		fmt.Printf("      Public-Key: (%d bit)\n", key.Curve.Params().BitSize)
+		//nolint SA1019
+		// TODO: remove deprecated usage of parameter fields
 		prettyprint.PrintBinariesWithIndent("pub", "      ",
 			[]byte{0x04}, key.X.Bytes(), key.Y.Bytes())
 		fmt.Printf("      ASN1 OID: %s\n", key.Curve.Params().Name)
@@ -35,7 +37,7 @@ func showCSR(filename string) error {
 	}
 
 	if chain.KeyType() != encoder.KeyTypeCertificateRequest {
-		return fmt.Errorf("Not a CSR file")
+		return fmt.Errorf("not a CSR file")
 	}
 
 	request := chain.CertificateRequest()
@@ -48,6 +50,8 @@ func showCSR(filename string) error {
 	showPublicKey(request.PublicKey)
 
 	fmt.Printf("    Attributes:\n")
+	//nolint SA1019
+	// TODO: remove deprecated usage of parameter fields
 	for _, attr := range request.Attributes {
 		fmt.Printf("      %s: %s\n", attr.Type, attr.Value)
 	}
@@ -69,7 +73,7 @@ func certCommandCSR(ctx *clicontext.CommandContext) error {
 	}
 
 	if len(*key) <= 0 {
-		return fmt.Errorf("Private key file is required")
+		return fmt.Errorf("private key file is required")
 	}
 
 	keyContainer, err := encoder.ParseContainerChainFromFile(*key)
@@ -97,7 +101,7 @@ func showCert(filename string) error {
 	}
 
 	if chain.KeyType() != encoder.KeyTypeCertificate {
-		return fmt.Errorf("Not a certificate file")
+		return fmt.Errorf("not a certificate file")
 	}
 
 	cert := chain.Certificate()

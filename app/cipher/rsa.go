@@ -55,7 +55,7 @@ func loadRSAKey(filename string) (*rsa.PrivateKey, *rsa.PublicKey, error) {
 		c = c.Next()
 	}
 
-	return nil, nil, fmt.Errorf("No RSA key found")
+	return nil, nil, fmt.Errorf("no RSA key found")
 }
 
 func rsaCommandShow(ctx *clicontext.CommandContext) error {
@@ -81,7 +81,7 @@ func rsaCommandShow(ctx *clicontext.CommandContext) error {
 		showRSAPublicKey(publicKey)
 
 	} else {
-		return fmt.Errorf("No RSA key found")
+		return fmt.Errorf("no RSA key found")
 	}
 
 	return nil

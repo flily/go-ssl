@@ -32,7 +32,7 @@ func MainGenEC(ctx *clicontext.CommandContext) error {
 
 	curve, found := curves[strings.ToLower(*curveName)]
 	if !found {
-		return fmt.Errorf("Unknown curve name: %s", *curveName)
+		return fmt.Errorf("unknown curve name: %s", *curveName)
 	}
 
 	privateKey, err := cipher.GenerateECKey(curve)

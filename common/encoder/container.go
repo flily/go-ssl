@@ -156,7 +156,9 @@ func ParseContainerChainFromFile(filename string) (*Container, error) {
 		return nil, err
 	}
 
-	defer fd.Close()
+	defer func() {
+		_ = fd.Close()
+	}()
 
 	content, err := io.ReadAll(fd)
 	if err != nil {
@@ -233,7 +235,7 @@ func (c *Container) setKeyWithFormat(key any, format KeyFileFormat) error {
 
 	case []byte:
 		if format != KeyFileFormatECParameters {
-			err := fmt.Errorf("Unknown binary data got: %s",
+			err := fmt.Errorf("unknown binary data got: %s",
 				format.String())
 			return err
 		}
