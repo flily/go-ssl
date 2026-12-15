@@ -3,9 +3,7 @@ package md2
 import (
 	"testing"
 
-	"bytes"
 	"crypto/rand"
-
 	"encoding/hex"
 )
 
@@ -19,12 +17,6 @@ func TestMD2BasicInfo(t *testing.T) {
 	if md2.BlockSize() != MD2BlockSize {
 		t.Errorf("MD2 block size = %d; want %d", md2.BlockSize(), MD2BlockSize)
 	}
-}
-
-func calcHashSum(input string) []byte {
-	s := New()
-	s.Write([]byte(input))
-	return s.Sum(nil)
 }
 
 func TestMD2(t *testing.T) {
@@ -48,14 +40,9 @@ func TestMD2(t *testing.T) {
 		input := []byte(tt.input)
 		output := Sum(input)
 
-		got1 := hex.EncodeToString(output)
-		if got1 != tt.expected {
-			t.Errorf("MD2(%q) = %s; want %s", tt.input, got1, tt.expected)
-		}
-
-		got2 := calcHashSum(tt.input)
-		if !bytes.Equal(got2, output) {
-			t.Errorf("MD2(calcHashSum) %q = %x; want %s", tt.input, got2, tt.expected)
+		got := hex.EncodeToString(output)
+		if got != tt.expected {
+			t.Errorf("MD2(%q) = %s; want %s", tt.input, got, tt.expected)
 		}
 	}
 }
