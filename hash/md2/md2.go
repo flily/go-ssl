@@ -11,18 +11,19 @@ package md2
 import (
 	"hash"
 
-	rfc1319 "github.com/flily/go-ssl/hash/md2/rfc1319" //nolint:staticcheck
+	"github.com/flily/go-ssl/hash/md2/consts"
+	opt "github.com/flily/go-ssl/hash/md2/opt" //nolint:staticcheck
 )
 
 const (
-	MD2OutputSize = 16
-	MD2BlockSize  = 16
+	MD2OutputSize = consts.MD2OutputSize
+	MD2BlockSize  = consts.MD2BlockSize
 )
 
 func New() hash.Hash {
-	return rfc1319.New()
+	return opt.New()
 }
 
 func Sum(data []byte) []byte {
-	return rfc1319.Sum(data)
+	return opt.Sum(data)
 }
