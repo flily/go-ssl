@@ -12,7 +12,6 @@ package md2
 
 import (
 	"hash"
-	"slices"
 
 	"github.com/flily/go-ssl/hash/md2/consts"
 )
@@ -77,8 +76,6 @@ func MD2Transform(x []byte, checksum []byte, block []byte) {
 		checksum[i] ^= piSubstitution[block[i]^byte(t)]
 		t = int(checksum[i])
 	}
-
-	clear(x[:])
 }
 
 // Update processes the input data and updates the MD2 state.
@@ -117,7 +114,9 @@ func (s *MD2State) Final() {
 	index := s.count
 	padLen := 16 - index
 
-	_ = slices.Replace(s.buffer[:], index, 16, byte(padLen))
+	for i := index; i < 16; i++ {
+		s.buffer[i] = byte(padLen)
+	}
 	s.count = 0
 	MD2Transform(s.state[:], s.checksum[:], s.buffer[:])
 
