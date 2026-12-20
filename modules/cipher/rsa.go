@@ -43,7 +43,7 @@ func (k *RSAPrivateKey) PKCS1PrivateKeyPEM() []byte {
 }
 
 func (k *RSAPrivateKey) PKCS1PublicKey() []byte {
-	return x509.MarshalPKCS1PublicKey(&k.PrivateKey.PublicKey)
+	return x509.MarshalPKCS1PublicKey(&k.PublicKey)
 }
 
 func (k *RSAPrivateKey) PKCS1PublicKeyPEM() []byte {
@@ -61,12 +61,12 @@ func (k *RSAPrivateKey) PKCS8PrivateKeyPEM() []byte {
 	return encoder.PEMEncode("PRIVATE KEY", content)
 }
 
-func (k *RSAPrivateKey) PKIXPrivateKey() []byte {
-	content, _ := x509.MarshalPKIXPublicKey(&k.PrivateKey.PublicKey)
+func (k *RSAPrivateKey) PKIXPublicKey() []byte {
+	content, _ := x509.MarshalPKIXPublicKey(&k.PublicKey)
 	return content
 }
 
-func (k *RSAPrivateKey) PKIXPrivateKeyPEM() []byte {
-	content := k.PKIXPrivateKey()
+func (k *RSAPrivateKey) PKIXPublicKeyPEM() []byte {
+	content := k.PKIXPublicKey()
 	return encoder.PEMEncode("PUBLIC KEY", content)
 }
