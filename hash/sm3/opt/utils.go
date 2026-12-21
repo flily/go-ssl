@@ -125,28 +125,6 @@ func CF(b []byte, v []uint32) {
 	aa, bb, cc, dd = v[rA], v[rB], v[rC], v[rD]
 	ee, ff, gg, hh = v[rE], v[rF], v[rG], v[rH]
 
-	// for j := range uint32(16) {
-	// 	a12 := rlshift(aa, 12)
-	// 	ss1 := rlshift(a12+ee+tj[j], 7)
-	// 	ss2 := ss1 ^ a12
-	// 	tt1 := FF1(aa, bb, cc) + dd + ss2 + (w[j] ^ w[j+4])
-	// 	tt2 := GG1(ee, ff, gg) + hh + ss1 + w[j]
-
-	// 	aa, bb, cc, dd = tt1, aa, rlshift(bb, 9), cc
-	// 	ee, ff, gg, hh = P0(tt2), ee, rlshift(ff, 19), gg
-	// }
-
-	// for j := 16; j < 64; j++ {
-	// 	a12 := rlshift(aa, 12)
-	// 	ss1 := rlshift(a12+ee+tj[j], 7)
-	// 	ss2 := ss1 ^ a12
-	// 	tt1 := FF2(aa, bb, cc) + dd + ss2 + (w[j] ^ w[j+4])
-	// 	tt2 := GG2(ee, ff, gg) + hh + ss1 + w[j]
-
-	// 	aa, bb, cc, dd = tt1, aa, rlshift(bb, 9), cc
-	// 	ee, ff, gg, hh = P0(tt2), ee, rlshift(ff, 19), gg
-	// }
-
 	aa, bb, cc, dd, ee, ff, gg, hh = CFRound1(aa, bb, cc, dd, ee, ff, gg, hh, 0x79cc4519, w[0], w[0]^w[4])
 	aa, bb, cc, dd, ee, ff, gg, hh = CFRound1(aa, bb, cc, dd, ee, ff, gg, hh, 0xf3988a32, w[1], w[1]^w[5])
 	aa, bb, cc, dd, ee, ff, gg, hh = CFRound1(aa, bb, cc, dd, ee, ff, gg, hh, 0xe7311465, w[2], w[2]^w[6])

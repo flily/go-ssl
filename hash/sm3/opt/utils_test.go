@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+
+	"github.com/flily/go-ssl/hash/sm3/consts"
 )
 
 func makeHexArray[T interface{ uint32 | uint8 }](column int, arr []T, marks map[int]struct{}) string {
@@ -68,7 +70,7 @@ func TestCFStandardVector1(t *testing.T) {
 	b := slices.Clone(sv1Filled)
 
 	v := make([]uint32, 8)
-	copy(v, iv[:])
+	copy(v, consts.IV[:])
 
 	CF(b, v)
 
