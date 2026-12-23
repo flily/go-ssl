@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/flily/go-ssl/hash/sm3/consts"
+	"github.com/flily/go-ssl/hash/sm3/testvectors"
 )
 
 func makeHexArray[T interface{ uint32 | uint8 }](column int, arr []T, marks map[int]struct{}) string {
@@ -56,41 +57,41 @@ func compareArrays[T interface{ uint32 | uint8 }](t *testing.T, got []T, expecte
 }
 
 func TestExpandStandardVector1(t *testing.T) {
-	b := slices.Clone(sv1Filled)
+	b := slices.Clone(testvectors.StandardVector1Filled)
 
 	var w [68]uint32
 	var wp [64]uint32
 	Expand(b, &w, &wp)
 
-	compareArrays(t, w[:], sv1ExpandedW[:])
-	compareArrays(t, wp[:], sv1ExpandedWP[:])
+	compareArrays(t, w[:], testvectors.StandardVector1ExpandedW[:])
+	compareArrays(t, wp[:], testvectors.StandardVector1ExpandedWP[:])
 }
 
 func TestCFStandardVector1(t *testing.T) {
-	b := slices.Clone(sv1Filled)
+	b := slices.Clone(testvectors.StandardVector1Filled)
 
 	v := make([]uint32, 8)
 	copy(v, consts.IV[:])
 
 	CF(b, v)
 
-	compareArrays(t, v[:], sv1DigestVector[:])
+	compareArrays(t, v[:], testvectors.StandardVector1DigestVector[:])
 }
 
 func TestExpandStandardVector2(t *testing.T) {
-	b := slices.Clone(sv2Filled)
+	b := slices.Clone(testvectors.StandardVector2Filled)
 
 	var w1 [68]uint32
 	var wp1 [64]uint32
 	Expand(b[:64], &w1, &wp1)
 
-	compareArrays(t, w1[:], sv2ExpandedW1[:])
-	compareArrays(t, wp1[:], sv2ExpandedWP1[:])
+	compareArrays(t, w1[:], testvectors.StandardVector2ExpandedW1[:])
+	compareArrays(t, wp1[:], testvectors.StandardVector2ExpandedWP1[:])
 
 	var w2 [68]uint32
 	var wp2 [64]uint32
 	Expand(b[64:], &w2, &wp2)
 
-	compareArrays(t, w2[:], sv2ExpandedW2[:])
-	compareArrays(t, wp2[:], sv2ExpandedWP2[:])
+	compareArrays(t, w2[:], testvectors.StandardVector2ExpandedW2[:])
+	compareArrays(t, wp2[:], testvectors.StandardVector2ExpandedWP2[:])
 }
