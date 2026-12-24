@@ -1,12 +1,13 @@
 package hkdf
 
 import (
+	"testing"
+
 	"bytes"
 	"crypto/hkdf"
 	"crypto/sha1"
 	"crypto/sha256"
 	"hash"
-	"testing"
 )
 
 type TestVector[H hash.Hash] struct {

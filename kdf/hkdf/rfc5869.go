@@ -3,7 +3,7 @@ package hkdf
 import (
 	"hash"
 
-	"github.com/flily/go-ssl/modules/hmac"
+	"github.com/flily/go-ssl/mac/hmac"
 )
 
 func Extract[H hash.Hash](h func() H, salt []byte, inputKeyMaterial []byte) []byte {
