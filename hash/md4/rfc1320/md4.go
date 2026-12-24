@@ -1,27 +1,22 @@
+// Package md4 implements the MD4 hash algorithm as defined in RFC 1320.
+//
+// Deprecated: MD4 is cryptographically broken and should only be used where
+// compatibility with legacy systems, not security, is the goal.
 package md4
 
-import "hash"
+import (
+	"hash"
 
-const (
-	S11, S12, S13, S14 = 3, 7, 11, 19
-	S21, S22, S23, S24 = 3, 5, 9, 13
-	S31, S32, S33, S34 = 3, 9, 11, 15
-
-	MD4OutputSize = 16
-	MD4BlockSize  = 64
+	"github.com/flily/go-ssl/hash/md4/consts"
 )
 
-var (
-	padding = [64]byte{
-		0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-		0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-		0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-		0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-		0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-		0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-		0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-		0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-	}
+const (
+	S11, S12, S13, S14 = consts.S11, consts.S12, consts.S13, consts.S14
+	S21, S22, S23, S24 = consts.S21, consts.S22, consts.S23, consts.S24
+	S31, S32, S33, S34 = consts.S31, consts.S32, consts.S33, consts.S34
+
+	MD4OutputSize = consts.MD4OutputSize
+	MD4BlockSize  = consts.MD4BlockSize
 )
 
 /* F, G and H are basic MD4 functions.
@@ -323,7 +318,7 @@ func (s *MD4State) Final() [16]byte {
 	}
 
 	// MD4Update (context, PADDING, padLen);
-	s.Update(padding[:padLen])
+	s.Update(consts.Padding[:padLen])
 	/* Append length (before padding) */
 	// MD4Update (context, bits, 8);
 	s.Update(bits[:])
