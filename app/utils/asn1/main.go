@@ -7,10 +7,10 @@ import (
 
 	"github.com/flily/go-ssl/common/clicontext"
 	"github.com/flily/go-ssl/common/cliutils"
-	asn1decode "github.com/flily/go-ssl/modules/asn1"
+	"github.com/flily/go-ssl/encoding/asn1"
 )
 
-func decodeASN1ObjectFromFile(filename string) (asn1decode.ASN1Object, error) {
+func decodeASN1ObjectFromFile(filename string) (asn1.ASN1Object, error) {
 	fd, err := cliutils.CLIReadFile(filename)
 	if err != nil {
 		return nil, err
@@ -25,7 +25,7 @@ func decodeASN1ObjectFromFile(filename string) (asn1decode.ASN1Object, error) {
 		return nil, err
 	}
 
-	result, length, err := asn1decode.ReadASN1Object(content, 0)
+	result, length, err := asn1.ReadASN1Object(content, 0)
 	if err != nil {
 		return nil, err
 	}
@@ -66,7 +66,7 @@ func asn1CommandGuess(ctx *clicontext.CommandContext) error {
 	}
 
 	fmt.Printf("%s\n", obj.PrettyString(""))
-	err = asn1decode.CanBeX509Certificate(obj)
+	err = asn1.CanBeX509Certificate(obj)
 	if err != nil {
 		fmt.Printf("Not a X.509 certificate: %s\n", err)
 	} else {
