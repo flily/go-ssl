@@ -31,12 +31,12 @@ func FF(a, b, c, d, x, s uint32) uint32 {
 
 func GG(a, b, c, d, x, s uint32) uint32 {
 	// a += ((b & c) | (b & d) | (c & d)) + x + 0x5a827999
-	return RotateLeft((a+x+0x5a827999)+((c&d)^((c^d)&b)), s)
+	return RotateLeft((a+x+consts.ConstVGG)+((c&d)^((c^d)&b)), s)
 }
 
 func HH(a, b, c, d, x, s uint32) uint32 {
 	// a += (b ^ c ^ d) + x + 0x6ed9eba1
-	return RotateLeft((a+x+0x6ed9eba1)+(b^c^d), s)
+	return RotateLeft((a+x+consts.ConstVHH)+(b^(c^d)), s)
 }
 
 func Encode(output []byte, input []uint32) {
@@ -50,6 +50,8 @@ func Encode(output []byte, input []uint32) {
 	}
 }
 
+// MD4Transform performs the MD4 transformation on blocks of data.
+// MD4Transform is optimized for processing multiple blocks efficiently.
 func MD4Transform(state *[4]uint32, block []byte) {
 	s1, s2, s3, s4 := state[0], state[1], state[2], state[3]
 
@@ -57,23 +59,24 @@ func MD4Transform(state *[4]uint32, block []byte) {
 	for start := 0; start+MD4BlockSize <= length; start += MD4BlockSize {
 		a, b, c, d := s1, s2, s3, s4
 
+		z := block[start : start+MD4BlockSize]
 		x := [16]uint32{
-			binary.LittleEndian.Uint32(block[start+0:]),
-			binary.LittleEndian.Uint32(block[start+4:]),
-			binary.LittleEndian.Uint32(block[start+8:]),
-			binary.LittleEndian.Uint32(block[start+12:]),
-			binary.LittleEndian.Uint32(block[start+16:]),
-			binary.LittleEndian.Uint32(block[start+20:]),
-			binary.LittleEndian.Uint32(block[start+24:]),
-			binary.LittleEndian.Uint32(block[start+28:]),
-			binary.LittleEndian.Uint32(block[start+32:]),
-			binary.LittleEndian.Uint32(block[start+36:]),
-			binary.LittleEndian.Uint32(block[start+40:]),
-			binary.LittleEndian.Uint32(block[start+44:]),
-			binary.LittleEndian.Uint32(block[start+48:]),
-			binary.LittleEndian.Uint32(block[start+52:]),
-			binary.LittleEndian.Uint32(block[start+56:]),
-			binary.LittleEndian.Uint32(block[start+60:]),
+			binary.LittleEndian.Uint32(z[0:]),
+			binary.LittleEndian.Uint32(z[4:]),
+			binary.LittleEndian.Uint32(z[8:]),
+			binary.LittleEndian.Uint32(z[12:]),
+			binary.LittleEndian.Uint32(z[16:]),
+			binary.LittleEndian.Uint32(z[20:]),
+			binary.LittleEndian.Uint32(z[24:]),
+			binary.LittleEndian.Uint32(z[28:]),
+			binary.LittleEndian.Uint32(z[32:]),
+			binary.LittleEndian.Uint32(z[36:]),
+			binary.LittleEndian.Uint32(z[40:]),
+			binary.LittleEndian.Uint32(z[44:]),
+			binary.LittleEndian.Uint32(z[48:]),
+			binary.LittleEndian.Uint32(z[52:]),
+			binary.LittleEndian.Uint32(z[56:]),
+			binary.LittleEndian.Uint32(z[60:]),
 		}
 
 		/* Round 1 */
@@ -149,6 +152,7 @@ type MD4State struct {
 	buffer [64]byte
 }
 
+// NewMD4State creates and initializes a new MD4 state.
 func NewMD4State() *MD4State {
 	s := MD4State{}
 	s.Reset()
@@ -161,6 +165,7 @@ func New() hash.Hash {
 	return NewMD4State()
 }
 
+// Reset reinitializes the MD4 state to its initial configuration.
 func (s *MD4State) Reset() {
 	s.count[0] = 0
 	s.count[1] = 0
@@ -168,6 +173,7 @@ func (s *MD4State) Reset() {
 	clear(s.buffer[:])
 }
 
+// Update processes the next chunk of input data.
 func (s *MD4State) Update(input []byte) {
 	index := int((s.count[0] >> 3) & 0x3f) // mod 64
 
@@ -217,15 +223,17 @@ func (s *MD4State) Final() [16]byte {
 	return digest
 }
 
-// Write processes more message data.
+// Write appends more data to the hash.
 func (s *MD4State) Write(p []byte) (n int, err error) {
 	s.Update(p)
 	return len(p), nil
 }
 
-// Sum appends the current digest to b.
+// Sum appends the current hash to b and returns the resulting slice.
+// It does not change the underlying hash state.
 func (s *MD4State) Sum(b []byte) []byte {
-	digest := s.Final()
+	clone := *s
+	digest := clone.Final()
 	return append(b, digest[:]...)
 }
 
@@ -239,10 +247,10 @@ func (s *MD4State) BlockSize() int {
 	return MD4BlockSize
 }
 
-// Sum returns the MD4 checksum of input.
-func Sum(input []byte) []byte {
+// Sum returns the MD4 checksum of data.
+func Sum(data []byte) []byte {
 	s := NewMD4State()
-	s.Update(input)
+	s.Update(data)
 	digest := s.Final()
 	return digest[:]
 }

@@ -9,6 +9,9 @@ const (
 	MD4BlockSize  = 64
 
 	PaddingLeadByte = 0x80
+
+	ConstGG = uint32(0x5a827999)
+	ConstHH = uint32(0x6ed9eba1)
 )
 
 var (
@@ -29,4 +32,10 @@ var (
 		0x98badcfe,
 		0x10325476,
 	}
+
+	// The constants are variables on purpose: written as literals in a step,
+	// the compiler moves the "+ constant" to the end of the step's serial path,
+	// which costs a cycle per step.
+	ConstVGG = ConstGG // Used to accelerate GG
+	ConstVHH = ConstHH // Used to accelerate HH
 )

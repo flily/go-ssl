@@ -193,15 +193,15 @@ func MD4Transform(state *[4]uint32, block []byte) {
 	clear(x[:])
 }
 
-// MD4State represents the internal state of the MD4 hash algorithm.
-type MD4State struct {
+// MD4Context represents the internal state of the MD4 hash algorithm.
+type MD4Context struct {
 	state  [4]uint32
 	count  [2]uint32
 	buffer [64]byte
 }
 
-func NewMD4State() *MD4State {
-	s := MD4State{}
+func NewMD4Context() *MD4Context {
+	s := MD4Context{}
 	s.Reset()
 
 	return &s
@@ -209,14 +209,14 @@ func NewMD4State() *MD4State {
 
 // New returns a new hash.Hash computing the MD4 checksum.
 func New() hash.Hash {
-	return NewMD4State()
+	return NewMD4Context()
 }
 
 /* MD4 initialization. Begins an MD4 operation, writing a new context.
  */
 // void MD4Init (context)
 // MD4_CTX *context;                                        /* context */
-func (s *MD4State) Reset() {
+func (s *MD4Context) Reset() {
 	/* Load magic initialization constants.
 	 */
 	// context->count[0] = context->count[1] = 0;
@@ -242,7 +242,7 @@ context.
 // MD4_CTX *context; /* context */
 // unsigned char *input; /* input block */
 // unsigned int inputLen; /* length of input block */
-func (s *MD4State) Update(input []byte) {
+func (s *MD4Context) Update(input []byte) {
 	// unsigned int i, index, partLen;
 	i := 0
 
@@ -298,7 +298,7 @@ the message digest and zeroizing the context.
 // void MD4Final (digest, context)
 // unsigned char digest[16]; /* message digest */
 // MD4_CTX *context; /* context */
-func (s *MD4State) Final() [16]byte {
+func (s *MD4Context) Final() [16]byte {
 	// unsigned char bits[8];
 	var bits [8]byte
 	// unsigned int index, padLen;
@@ -335,30 +335,30 @@ func (s *MD4State) Final() [16]byte {
 }
 
 // Write processes more message data.
-func (s *MD4State) Write(p []byte) (n int, err error) {
+func (s *MD4Context) Write(p []byte) (n int, err error) {
 	s.Update(p)
 	return len(p), nil
 }
 
 // Sum appends the current digest to b.
-func (s *MD4State) Sum(b []byte) []byte {
+func (s *MD4Context) Sum(b []byte) []byte {
 	digest := s.Final()
 	return append(b, digest[:]...)
 }
 
 // Size returns the number of bytes in the digest.
-func (s *MD4State) Size() int {
+func (s *MD4Context) Size() int {
 	return MD4OutputSize
 }
 
 // BlockSize returns the hash algorithm's block size.
-func (s *MD4State) BlockSize() int {
+func (s *MD4Context) BlockSize() int {
 	return MD4BlockSize
 }
 
 // Sum returns the MD4 checksum of input.
 func Sum(input []byte) []byte {
-	s := NewMD4State()
+	s := NewMD4Context()
 	s.Update(input)
 	digest := s.Final()
 	return digest[:]

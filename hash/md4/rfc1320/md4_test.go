@@ -8,7 +8,7 @@ import (
 )
 
 func TestMD4BasicInfo(t *testing.T) {
-	s := NewMD4State()
+	s := NewMD4Context()
 	if s.Size() != MD4OutputSize {
 		t.Errorf("MD4 size = %d; want %d", s.Size(), MD4OutputSize)
 	}
@@ -35,7 +35,7 @@ func TestMD4(t *testing.T) {
 	}
 
 	for _, tt := range testSuite {
-		s := NewMD4State()
+		s := NewMD4Context()
 		s.Update([]byte(tt.input))
 		digest := s.Final()
 		got := fmt.Sprintf("%x", digest)
