@@ -8,12 +8,12 @@ import (
 )
 
 func TestMD5BasicInfo(t *testing.T) {
-	s := NewMD5Context()
-	if s.Size() != MD5OutputSize {
-		t.Errorf("MD5 size = %d; want %d", s.Size(), MD5OutputSize)
+	s := NewContext()
+	if s.Size() != OutputSize {
+		t.Errorf("MD5 size = %d; want %d", s.Size(), OutputSize)
 	}
-	if s.BlockSize() != MD5BlockSize {
-		t.Errorf("MD5 block size = %d; want %d", s.BlockSize(), MD5BlockSize)
+	if s.BlockSize() != BlockSize {
+		t.Errorf("MD5 block size = %d; want %d", s.BlockSize(), BlockSize)
 	}
 }
 

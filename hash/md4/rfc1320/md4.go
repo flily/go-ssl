@@ -30,12 +30,12 @@ import (
 )
 
 const (
+	OutputSize = consts.MD4OutputSize
+	BlockSize  = consts.MD4BlockSize
+
 	S11, S12, S13, S14 = consts.S11, consts.S12, consts.S13, consts.S14
 	S21, S22, S23, S24 = consts.S21, consts.S22, consts.S23, consts.S24
 	S31, S32, S33, S34 = consts.S31, consts.S32, consts.S33, consts.S34
-
-	MD4OutputSize = consts.MD4OutputSize
-	MD4BlockSize  = consts.MD4BlockSize
 )
 
 /* F, G and H are basic MD4 functions.
@@ -145,9 +145,12 @@ func Decode(output []uint32, input []byte) {
 // static void MD4Transform (state, block)
 // UINT4 state[4];
 // unsigned char block[64];
-func MD4Transform(state *[4]uint32, block []byte) {
+func MD4Transform(state []uint32, block []byte) {
+	// UINT4 a = state[0], b = state[1], c = state[2], d = state[3], x[16];
 	a, b, c, d := state[0], state[1], state[2], state[3]
 	var x [16]uint32
+
+	// Decode (x, block, 64);
 	Decode(x[:], block)
 
 	/* Round 1 */
@@ -209,48 +212,48 @@ func MD4Transform(state *[4]uint32, block []byte) {
 	state[2] += c
 	state[3] += d
 
+	/* Zeroize sensitive information.
+	 */
+	//   MD4_memset ((POINTER)x, 0, sizeof (x));
 	clear(x[:])
 }
 
-// MD4Context represents the internal state of the MD4 hash algorithm.
-type MD4Context struct {
+// Context represents the internal state of the MD4 hash algorithm.
+type Context struct {
 	state  [4]uint32
 	count  [2]uint32
 	buffer [64]byte
 }
 
-func NewMD4Context() *MD4Context {
-	s := MD4Context{}
+// NewContext returns a new MD4 context with initialized state.
+func NewContext() *Context {
+	s := &Context{}
 	s.Reset()
 
-	return &s
-}
-
-// New returns a new hash.Hash computing the MD4 checksum.
-func New() hash.Hash {
-	return NewMD4Context()
+	return s
 }
 
 /* MD4 initialization. Begins an MD4 operation, writing a new context.
  */
 // void MD4Init (context)
 // MD4_CTX *context;                                        /* context */
-func (s *MD4Context) Reset() {
+func (c *Context) Reset() {
+	// context->count[0] = context->count[1] = 0;
+	c.count[0] = 0
+	c.count[1] = 0
+
 	/* Load magic initialization constants.
 	 */
-	// context->count[0] = context->count[1] = 0;
-	s.count[0] = 0
-	s.count[1] = 0
 	// context->state[0] = 0x67452301;
-	s.state[0] = 0x67452301
+	c.state[0] = 0x67452301
 	// context->state[1] = 0xefcdab89;
-	s.state[1] = 0xefcdab89
+	c.state[1] = 0xefcdab89
 	// context->state[2] = 0x98badcfe;
-	s.state[2] = 0x98badcfe
+	c.state[2] = 0x98badcfe
 	// context->state[3] = 0x10325476;
-	s.state[3] = 0x10325476
-	clear(s.buffer[:])
-	// }
+	c.state[3] = 0x10325476
+
+	clear(c.buffer[:])
 }
 
 /* MD4 block update operation. Continues an MD4 message-digest
@@ -261,24 +264,24 @@ context.
 // MD4_CTX *context; /* context */
 // unsigned char *input; /* input block */
 // unsigned int inputLen; /* length of input block */
-func (s *MD4Context) Update(input []byte) {
+func (c *Context) Update(input []byte) {
 	// unsigned int i, index, partLen;
 	i := 0
 
 	/* Compute number of bytes mod 64 */
 	// index = (unsigned int)((context->count[0] >> 3) & 0x3F);
-	index := int((s.count[0] >> 3) & 0x3f)
+	index := int((c.count[0] >> 3) & 0x3f)
 
 	/* Update number of bits */
-	s.count[0] += uint32(len(input)) << 3
+	c.count[0] += uint32(len(input)) << 3
 	// if ((context->count[0] += ((UINT4)inputLen << 3))
 	// < ((UINT4)inputLen << 3))
-	if s.count[0] < uint32(len(input))<<3 {
+	if c.count[0] < uint32(len(input))<<3 {
 		// context->count[1]++;
-		s.count[1]++
+		c.count[1]++
 	}
 	// context->count[1] += ((UINT4)inputLen >> 29);
-	s.count[1] += uint32(len(input)) >> 29
+	c.count[1] += uint32(len(input)) >> 29
 
 	// partLen = 64 - index;
 	partLen := 64 - index
@@ -288,14 +291,14 @@ func (s *MD4Context) Update(input []byte) {
 	if len(input) >= partLen {
 		// MD4_memcpy
 		// ((POINTER)&context->buffer[index], (POINTER)input, partLen);
-		copy(s.buffer[index:], input[:partLen])
+		copy(c.buffer[index:], input[:partLen])
 		// MD4Transform (context->state, context->buffer);
-		MD4Transform(&s.state, s.buffer[:])
+		MD4Transform(c.state[:], c.buffer[:])
 
 		// for (i = partLen; i + 63 < inputLen; i += 64)
 		for i = partLen; i+63 < len(input); i += 64 {
 			// MD4Transform (context->state, &input[i]);
-			MD4Transform(&s.state, input[i:i+64])
+			MD4Transform(c.state[:], input[i:i+64])
 		}
 		// index = 0;
 		index = 0
@@ -308,7 +311,7 @@ func (s *MD4Context) Update(input []byte) {
 	// MD4_memcpy
 	// ((POINTER)&context->buffer[index], (POINTER)&input[i],
 	// inputLen-i);
-	copy(s.buffer[index:], input[i:])
+	copy(c.buffer[index:], input[i:])
 }
 
 /* MD4 finalization. Ends an MD4 message-digest operation, writing the
@@ -317,7 +320,7 @@ the message digest and zeroizing the context.
 // void MD4Final (digest, context)
 // unsigned char digest[16]; /* message digest */
 // MD4_CTX *context; /* context */
-func (s *MD4Context) Final() [16]byte {
+func (c *Context) Final() [OutputSize]byte {
 	// unsigned char bits[8];
 	var bits [8]byte
 	// unsigned int index, padLen;
@@ -325,11 +328,11 @@ func (s *MD4Context) Final() [16]byte {
 
 	/* Save number of bits */
 	// Encode (bits, context->count, 8);
-	Encode(bits[:], s.count[:])
+	Encode(bits[:], c.count[:])
 	/* Pad out to 56 mod 64.
 	 */
 	// index = (unsigned int)((context->count[0] >> 3) & 0x3f);
-	index = int((s.count[0] >> 3) & 0x3f)
+	index = int((c.count[0] >> 3) & 0x3f)
 	// padLen = (index < 56) ? (56 - index) : (120 - index);
 	padLen = (120 - index)
 	if index < 56 {
@@ -337,48 +340,62 @@ func (s *MD4Context) Final() [16]byte {
 	}
 
 	// MD4Update (context, PADDING, padLen);
-	s.Update(consts.Padding[:padLen])
+	c.Update(consts.Padding[:padLen])
 	/* Append length (before padding) */
 	// MD4Update (context, bits, 8);
-	s.Update(bits[:])
+	c.Update(bits[:])
 	/* Store state in digest */
 	// Encode (digest, context->state, 16);
-	var digest [16]byte
-	Encode(digest[:], s.state[:])
+	var digest [OutputSize]byte
+	Encode(digest[:], c.state[:])
 	// /* Zeroize sensitive information.
 	// */
 	// MD4_memset ((POINTER)context, 0, sizeof (*context));
-	s.Reset()
+	c.Reset()
 
 	return digest
 }
 
-// Write processes more message data.
-func (s *MD4Context) Write(p []byte) (n int, err error) {
-	s.Update(p)
+// implement hash.Hash interface for MD4 Context
+
+// Write data and updates the hash state.
+// It implements the io.Writer interface and never returns an error.
+func (c *Context) Write(p []byte) (n int, err error) {
+	c.Update(p)
 	return len(p), nil
 }
 
-// Sum appends the current digest to b.
-func (s *MD4Context) Sum(b []byte) []byte {
-	digest := s.Final()
+// Sum appends the current hash to b and returns the resulting slice.
+// It does not change the underlying hash state.
+func (c *Context) Sum(b []byte) []byte {
+	clone := *c
+
+	digest := clone.Final()
 	return append(b, digest[:]...)
 }
 
-// Size returns the number of bytes in the digest.
-func (s *MD4Context) Size() int {
-	return MD4OutputSize
+// Size returns the number of bytes Sum will return.
+func (c *Context) Size() int {
+	return OutputSize
 }
 
-// BlockSize returns the hash algorithm's block size.
-func (s *MD4Context) BlockSize() int {
-	return MD4BlockSize
+// BlockSize returns the hash's underlying block size.
+// The Write method must be able to accept any amount
+// of data, but it may operate more efficiently if all writes
+// are a multiple of the block size.
+func (c *Context) BlockSize() int {
+	return BlockSize
 }
 
-// Sum returns the MD4 checksum of input.
-func Sum(input []byte) []byte {
-	s := NewMD4Context()
-	s.Update(input)
-	digest := s.Final()
-	return digest[:]
+// New returns a new hash.Hash computing the MD4 checksum.
+func New() hash.Hash {
+	return NewContext()
+}
+
+// Sum returns the MD4 checksum of data.
+func Sum(data []byte) [OutputSize]byte {
+	s := NewContext()
+	s.Update(data)
+
+	return s.Final()
 }

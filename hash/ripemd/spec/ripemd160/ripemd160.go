@@ -1,24 +1,18 @@
+// Package ripemd160 implements the RIPEMD-160 hash algorithm as defined
+// in RIPEMD-160: A strengthened version of RIPEMD, by Hans Dobbertin,
+// Antoon Bosselaers, and Bart Preneel, 18 April 1996.
 package ripemd160
 
 import (
+	"hash"
+
 	"github.com/flily/go-ssl/hash/ripemd/consts"
 )
 
 const (
-	Ripemd160BlockSize  = consts.Ripemd160BlockSize
-	Ripemd160OutputSize = consts.Ripemd160OutputSize
+	BlockSize  = consts.Ripemd160BlockSize
+	OutputSize = consts.Ripemd160OutputSize
 )
-
-func Encode(output []byte, input []uint32) {
-	var i, j int
-
-	for i, j = 0, 0; j < len(input)*4; i, j = i+1, j+4 {
-		output[j+0] = byte((input[i] >> 0) & 0xff)
-		output[j+1] = byte((input[i] >> 8) & 0xff)
-		output[j+2] = byte((input[i] >> 16) & 0xff)
-		output[j+3] = byte((input[i] >> 24) & 0xff)
-	}
-}
 
 func F(j int, x uint32, y uint32, z uint32) uint32 {
 	r := uint32(0)
@@ -46,6 +40,17 @@ func KPrime(j int) uint32 {
 	return consts.Ripemd160KPrime[j/16]
 }
 
+func Encode(output []byte, input []uint32) {
+	var i, j int
+
+	for i, j = 0, 0; j < len(input)*4; i, j = i+1, j+4 {
+		output[j+0] = byte((input[i] >> 0) & 0xff)
+		output[j+1] = byte((input[i] >> 8) & 0xff)
+		output[j+2] = byte((input[i] >> 16) & 0xff)
+		output[j+3] = byte((input[i] >> 24) & 0xff)
+	}
+}
+
 func Decode(output *[16]uint32, input []byte) {
 	for i := range 16 {
 		output[i] = uint32(input[i*4+0]) |
@@ -59,12 +64,11 @@ func ROL(n int, x uint32) uint32 {
 	return (x << n) | (x >> (32 - n))
 }
 
-func Ripemd160Transform(state *[5]uint32, block []byte) {
-
+func Transform(state []uint32, block []byte) {
 	h0, h1, h2, h3, h4 := state[0], state[1], state[2], state[3], state[4]
 
 	length := len(block)
-	for start := 0; start+Ripemd160BlockSize <= length; start += Ripemd160BlockSize {
+	for start := 0; start+BlockSize <= length; start += BlockSize {
 		// A := h0; B := h1; C := h2; D= h3; E= h4;
 		// A′ := h0; B′ := h1; C′ := h2; D′= h3; E′= h4;
 		a, b, c, d, e := h0, h1, h2, h3, h4
@@ -112,19 +116,20 @@ func Ripemd160Transform(state *[5]uint32, block []byte) {
 	state[0], state[1], state[2], state[3], state[4] = h0, h1, h2, h3, h4
 }
 
-type Ripemd160Context struct {
+// Context represents the state of a RIPEMD-160 hash computation.
+type Context struct {
 	buffer [64]byte
 	count  [2]uint32
 	state  [5]uint32
 }
 
-func NewRipemd160Context() *Ripemd160Context {
-	ctx := &Ripemd160Context{}
+func NewContext() *Context {
+	ctx := &Context{}
 	ctx.Reset()
 	return ctx
 }
 
-func (c *Ripemd160Context) Reset() {
+func (c *Context) Reset() {
 	clear(c.buffer[:])
 	c.count[0] = 0
 	c.count[1] = 0
@@ -132,7 +137,7 @@ func (c *Ripemd160Context) Reset() {
 	c.state = consts.Ripemd160InitialState
 }
 
-func (c *Ripemd160Context) Update(data []byte) {
+func (c *Context) Update(data []byte) {
 	index := int((c.count[0] >> 3) & 0x3f) // mod 64
 
 	c.count[0] += uint32(len(data)) << 3
@@ -144,24 +149,24 @@ func (c *Ripemd160Context) Update(data []byte) {
 	start := 0
 	if index > 0 {
 		start = copy(c.buffer[index:], data)
-		if index+start < Ripemd160BlockSize {
+		if index+start < BlockSize {
 			return
 		}
 
-		Ripemd160Transform(&c.state, c.buffer[:])
+		Transform(c.state[:], c.buffer[:])
 	}
 
 	if start < len(data) {
-		Ripemd160Transform(&c.state, data[start:])
+		Transform(c.state[:], data[start:])
 	}
 
-	remaining := (len(data) - start) % Ripemd160BlockSize
+	remaining := (len(data) - start) % BlockSize
 	if remaining != 0 {
 		copy(c.buffer[:], data[len(data)-remaining:])
 	}
 }
 
-func (c *Ripemd160Context) Final() [Ripemd160OutputSize]byte {
+func (c *Context) Final() [OutputSize]byte {
 	var bits [8]byte
 
 	Encode(bits[:], c.count[:])
@@ -175,7 +180,50 @@ func (c *Ripemd160Context) Final() [Ripemd160OutputSize]byte {
 	c.Update(consts.Padding[:padLen])
 	c.Update(bits[:])
 
-	var digest [Ripemd160OutputSize]byte
+	var digest [OutputSize]byte
 	Encode(digest[:], c.state[:])
 	return digest
+}
+
+// implement hash.Hash interface for RIPEMD-160 Context
+
+// Write data and updates the hash state.
+// It implements the io.Writer interface and never returns an error.
+func (c *Context) Write(data []byte) (int, error) {
+	c.Update(data)
+	return len(data), nil
+}
+
+// Sum appends the current hash to b and returns the resulting slice.
+// It does not change the underlying hash state.
+func (c *Context) Sum(b []byte) []byte {
+	clone := *c
+
+	digest := clone.Final()
+	return append(b, digest[:]...)
+}
+
+// Size returns the number of bytes Sum will return.
+func (c *Context) Size() int {
+	return OutputSize
+}
+
+// BlockSize returns the hash's underlying block size.
+// The Write method must be able to accept any amount
+// of data, but it may operate more efficiently if all writes
+// are a multiple of the block size.
+func (c *Context) BlockSize() int {
+	return BlockSize
+}
+
+// New returns a new hash.Hash computing the RIPEMD-160 checksum.
+func New() hash.Hash {
+	return NewContext()
+}
+
+// Sum returns the RIPEMD-160 checksum of the data.
+func Sum(data []byte) [OutputSize]byte {
+	ctx := NewContext()
+	ctx.Update(data)
+	return ctx.Final()
 }

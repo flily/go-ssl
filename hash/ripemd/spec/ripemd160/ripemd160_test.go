@@ -29,7 +29,7 @@ func TestRipemd160(t *testing.T) {
 	}
 
 	for _, tt := range testSuite {
-		s := NewRipemd160Context()
+		s := NewContext()
 		s.Update([]byte(tt.input))
 		digest := s.Final()
 		got := fmt.Sprintf("%x", digest)

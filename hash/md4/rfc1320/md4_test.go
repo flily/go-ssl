@@ -8,12 +8,12 @@ import (
 )
 
 func TestMD4BasicInfo(t *testing.T) {
-	s := NewMD4Context()
-	if s.Size() != MD4OutputSize {
-		t.Errorf("MD4 size = %d; want %d", s.Size(), MD4OutputSize)
+	s := NewContext()
+	if s.Size() != OutputSize {
+		t.Errorf("MD4 size = %d; want %d", s.Size(), OutputSize)
 	}
-	if s.BlockSize() != MD4BlockSize {
-		t.Errorf("MD4 block size = %d; want %d", s.BlockSize(), MD4BlockSize)
+	if s.BlockSize() != BlockSize {
+		t.Errorf("MD4 block size = %d; want %d", s.BlockSize(), BlockSize)
 	}
 }
 
@@ -35,7 +35,7 @@ func TestMD4(t *testing.T) {
 	}
 
 	for _, tt := range testSuite {
-		s := NewMD4Context()
+		s := NewContext()
 		s.Update([]byte(tt.input))
 		digest := s.Final()
 		got := fmt.Sprintf("%x", digest)

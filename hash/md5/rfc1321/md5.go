@@ -25,12 +25,14 @@
 package md5
 
 import (
+	"hash"
+
 	"github.com/flily/go-ssl/hash/md5/consts"
 )
 
 const (
-	MD5BlockSize  = consts.BlockSize
-	MD5OutputSize = consts.OutputSize
+	BlockSize  = consts.BlockSize
+	OutputSize = consts.OutputSize
 
 	S11, S12, S13, S14 = consts.S11, consts.S12, consts.S13, consts.S14
 	S21, S22, S23, S24 = consts.S21, consts.S22, consts.S23, consts.S24
@@ -116,12 +118,54 @@ func II(a uint32, b uint32, c uint32, d uint32, x uint32, s uint32, ac uint32) u
 	return a + b
 }
 
+/* Encodes input (UINT4) into output (unsigned char). Assumes len is
+a multiple of 4.
+*/
+// static void Encode (output, input, len)
+// unsigned char *output;
+// UINT4 *input;
+// unsigned int len;
+func Encode(output []byte, input []uint32) {
+	// unsigned int i, j;
+
+	// for (i = 0, j = 0; j < len; i++, j += 4) {
+	for i, j := 0, 0; j < len(output); i, j = i+1, j+4 {
+		// output[j] = (unsigned char)(input[i] & 0xff);
+		output[j] = byte(input[i] & 0xff)
+		// output[j+1] = (unsigned char)((input[i] >> 8) & 0xff);
+		output[j+1] = byte((input[i] >> 8) & 0xff)
+		// output[j+2] = (unsigned char)((input[i] >> 16) & 0xff);
+		output[j+2] = byte((input[i] >> 16) & 0xff)
+		// output[j+3] = (unsigned char)((input[i] >> 24) & 0xff);
+		output[j+3] = byte((input[i] >> 24) & 0xff)
+	}
+}
+
+/* Decodes input (unsigned char) into output (UINT4). Assumes len is
+a multiple of 4.
+*/
+// static void Decode (output, input, len)
+// UINT4 *output;
+// unsigned char *input;
+// unsigned int len;
+func Decode(output []uint32, input []byte) {
+	// unsigned int i, j;
+
+	// for (i = 0, j = 0; j < len; i++, j += 4)
+	for i, j := 0, 0; j < len(input); i, j = i+1, j+4 {
+		// output[i] = ((UINT4)input[j]) | (((UINT4)input[j+1]) << 8) |
+		//   (((UINT4)input[j+2]) << 16) | (((UINT4)input[j+3]) << 24);
+		output[i] = uint32(input[j]) | (uint32(input[j+1]) << 8) |
+			(uint32(input[j+2]) << 16) | (uint32(input[j+3]) << 24)
+	}
+}
+
 /* MD5 basic transformation. Transforms state based on block.
  */
 // static void MD5Transform (state, block)
 // UINT4 state[4];
 // unsigned char block[64];
-func MD5Transform(state *[4]uint32, block [64]byte) {
+func MD5Transform(state []uint32, block []byte) {
 	// UINT4 a = state[0], b = state[1], c = state[2], d = state[3], x[16];
 	a, b, c, d := state[0], state[1], state[2], state[3]
 	var x [16]uint32
@@ -212,57 +256,18 @@ func MD5Transform(state *[4]uint32, block [64]byte) {
 	clear(x[:])
 }
 
-/* Encodes input (UINT4) into output (unsigned char). Assumes len is
-a multiple of 4.
-*/
-// static void Encode (output, input, len)
-// unsigned char *output;
-// UINT4 *input;
-// unsigned int len;
-func Encode(output []byte, input []uint32) {
-	// unsigned int i, j;
-
-	// for (i = 0, j = 0; j < len; i++, j += 4) {
-	for i, j := 0, 0; j < len(output); i, j = i+1, j+4 {
-		// output[j] = (unsigned char)(input[i] & 0xff);
-		output[j] = byte(input[i] & 0xff)
-		// output[j+1] = (unsigned char)((input[i] >> 8) & 0xff);
-		output[j+1] = byte((input[i] >> 8) & 0xff)
-		// output[j+2] = (unsigned char)((input[i] >> 16) & 0xff);
-		output[j+2] = byte((input[i] >> 16) & 0xff)
-		// output[j+3] = (unsigned char)((input[i] >> 24) & 0xff);
-		output[j+3] = byte((input[i] >> 24) & 0xff)
-	}
-}
-
-/* Decodes input (unsigned char) into output (UINT4). Assumes len is
-a multiple of 4.
-*/
-// static void Decode (output, input, len)
-// UINT4 *output;
-// unsigned char *input;
-// unsigned int len;
-func Decode(output []uint32, input []byte) {
-	// unsigned int i, j;
-
-	// for (i = 0, j = 0; j < len; i++, j += 4)
-	for i, j := 0, 0; j < len(input); i, j = i+1, j+4 {
-		// output[i] = ((UINT4)input[j]) | (((UINT4)input[j+1]) << 8) |
-		//   (((UINT4)input[j+2]) << 16) | (((UINT4)input[j+3]) << 24);
-		output[i] = uint32(input[j]) | (uint32(input[j+1]) << 8) |
-			(uint32(input[j+2]) << 16) | (uint32(input[j+3]) << 24)
-	}
-}
-
-type MD5Context struct {
+// Context represents the internal state of the MD5 hash algorithm.
+type Context struct {
 	state  [4]uint32
 	count  [2]uint32
 	buffer [64]byte
 }
 
-func NewMD5Context() *MD5Context {
-	c := &MD5Context{}
+// NewContext returns a new MD5 context with initialized state.
+func NewContext() *Context {
+	c := &Context{}
 	c.Reset()
+
 	return c
 }
 
@@ -270,7 +275,7 @@ func NewMD5Context() *MD5Context {
  */
 // void MD5Init (context)
 // MD5_CTX *context;                                        /* context */
-func (c *MD5Context) Reset() {
+func (c *Context) Reset() {
 	// context->count[0] = context->count[1] = 0;
 	c.count[0] = 0
 	c.count[1] = 0
@@ -285,6 +290,8 @@ func (c *MD5Context) Reset() {
 	c.state[2] = 0x98badcfe
 	// context->state[3] = 0x10325476;
 	c.state[3] = 0x10325476
+
+	clear(c.buffer[:])
 }
 
 /* MD5 block update operation. Continues an MD5 message-digest
@@ -295,7 +302,7 @@ context.
 // MD5_CTX *context;                                        /* context */
 // unsigned char *input;                                /* input block */
 // unsigned int inputLen;                     /* length of input block */
-func (c *MD5Context) Update(input []byte) {
+func (c *Context) Update(input []byte) {
 	// unsigned int i, index, partLen;
 
 	/* Compute number of bytes mod 64 */
@@ -326,12 +333,12 @@ func (c *MD5Context) Update(input []byte) {
 		//   ((POINTER)&context->buffer[index], (POINTER)input, partLen);
 		copy(c.buffer[index:], input[:partLen])
 		// MD5Transform (context->state, context->buffer);
-		MD5Transform(&c.state, c.buffer)
+		MD5Transform(c.state[:], c.buffer[:])
 
 		//  for (i = partLen; i + 63 < inputLen; i += 64)
 		for i = int(partLen); i+63 < len(input); i += 64 {
 			//    MD5Transform (context->state, &input[i]);
-			MD5Transform(&c.state, [64]byte(input[i:i+64]))
+			MD5Transform(c.state[:], input[i:i+64])
 		}
 
 		//  index = 0;
@@ -355,7 +362,7 @@ the message digest and zeroizing the context.
 // void MD5Final (digest, context)
 // unsigned char digest[16];                         /* message digest */
 // MD5_CTX *context;                                       /* context */
-func (c *MD5Context) Final() [16]byte {
+func (c *Context) Final() [OutputSize]byte {
 	// unsigned char bits[8];
 	var bits [8]byte
 	// unsigned int index, padLen;
@@ -382,7 +389,7 @@ func (c *MD5Context) Final() [16]byte {
 
 	/* Store state in digest */
 	// Encode (digest, context->state, 16);
-	var digest [16]byte
+	var digest [OutputSize]byte
 	Encode(digest[:], c.state[:])
 
 	/* Zeroize sensitive information.
@@ -393,16 +400,46 @@ func (c *MD5Context) Final() [16]byte {
 	return digest
 }
 
-func (c *MD5Context) Size() int {
-	return MD5OutputSize
-}
+// implement hash.Hash interface for MD5 Context
 
-func (c *MD5Context) BlockSize() int {
-	return MD5BlockSize
-}
-
-func Sum(data []byte) [16]byte {
-	c := NewMD5Context()
+// Write data and updates the hash state.
+// It implements the io.Writer interface and never returns an error.
+func (c *Context) Write(data []byte) (int, error) {
 	c.Update(data)
+	return len(data), nil
+}
+
+// Sum appends the current hash to b and returns the resulting slice.
+// It does not change the underlying hash state.
+func (c *Context) Sum(b []byte) []byte {
+	clone := *c
+
+	digest := clone.Final()
+	return append(b, digest[:]...)
+}
+
+// Size returns the number of bytes Sum will return.
+func (c *Context) Size() int {
+	return OutputSize
+}
+
+// BlockSize returns the hash's underlying block size.
+// The Write method must be able to accept any amount
+// of data, but it may operate more efficiently if all writes
+// are a multiple of the block size.
+func (c *Context) BlockSize() int {
+	return BlockSize
+}
+
+// New returns a new hash.Hash computing the MD5 checksum.
+func New() hash.Hash {
+	return NewContext()
+}
+
+// Sum returns the MD5 checksum of data.
+func Sum(data []byte) [OutputSize]byte {
+	c := NewContext()
+	c.Update(data)
+
 	return c.Final()
 }
